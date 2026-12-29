@@ -280,7 +280,8 @@ impl Maze {
         let mut fixed = Vec::new();
         let corner = |dice: &mut Dice| {
             let (x, z) = (if dice.chance(0.5) { 1.0 } else { -1.0 }, if dice.chance(0.5) { 1.0 } else { -1.0 });
-            Vec2::new(x, z) * 1.02
+            // Close to the walls: nobody shall get caught between it and a post.
+            Vec2::new(x, z) * 1.15
         };
         let mut put = |thing, cell, off, yaw| things.push(Placed { thing, cell, off, yaw });
 
@@ -299,10 +300,10 @@ impl Maze {
         }
         let mut used: Vec<Cell> = hidden.clone();
         // Fire: at the way in, in the sanctum, and then always where it is farthest to the next.
-        put(Thing::Brazier, self.start, Vec2::new(1.02, 0.6), 0.0);
+        put(Thing::Brazier, self.start, Vec2::new(1.15, 0.6), 0.0);
         let mut fires = vec![self.start, cell(self.sanctum.x + 1, 2)];
         for x in [0, 2] {
-            put(Thing::Brazier, cell(self.sanctum.x + x, 2), Vec2::new(x as f32 - 1.0, 1.0) * 1.02, 0.0);
+            put(Thing::Brazier, cell(self.sanctum.x + x, 2), Vec2::new(x as f32 - 1.0, 1.0) * 1.15, 0.0);
         }
         for _ in 0..(self.w * self.h / 16) {
             let maps: Vec<Vec<i32>> = fires.iter().map(|&c| self.distances(c)).collect();

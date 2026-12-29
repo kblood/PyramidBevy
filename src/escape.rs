@@ -223,8 +223,11 @@ fn build(mut commands: Commands, kit: Res<Kit>, run: Res<Run>, mut meshes: ResMu
         }
     }
     // Daylight at the end.
-    let day = paints.add(StandardMaterial { base_color: Color::linear_rgb(5.0, 3.4, 2.0), unlit: true, fog_enabled: false, ..default() });
+    let day = paints.add(StandardMaterial { base_color: Color::linear_rgb(2.6, 1.5, 0.62), unlit: true, fog_enabled: false, ..default() });
     commands.spawn((Here, Mesh3d(kit.card.clone()), MeshMaterial3d(day), Transform::from_xyz(0.0, TALL / 2.0, -LONG - 1.0).with_scale(Vec3::new(HALF * 2.0, TALL, 1.0)), plain()));
+    for size in [9.0, 16.0] {
+        commands.spawn((Here, Mesh3d(kit.card.clone()), MeshMaterial3d(kit.glow.clone()), Transform::from_xyz(0.0, TALL / 2.0, -LONG - 0.8).with_scale(Vec3::splat(size)), plain()));
+    }
     commands.spawn((Here, Runner, figure(&kit, "explorer", "run", Transform::from_rotation(Quat::from_rotation_y(PI)))));
     commands.spawn((Here, Mate, figure(&kit, "mummy", "run", Transform::from_xyz(1.2, 0.0, -1.5).with_rotation(Quat::from_rotation_y(PI)))));
     commands.spawn((Here, Boulder, prop(&kit, "boulder", Transform::from_xyz(0.0, BIG, 12.0).with_scale(Vec3::splat(BIG / 1.45)))));
@@ -374,6 +377,8 @@ fn run(
     let round = Quat::from_rotation_y(t * 2.6);
     let middle = Vec3::new(f.x * 0.7, 1.2, -f.z);
     shot.from = if t > 0.0 { middle + round * (ahead - middle) } else { ahead };
+    // Between the fires on the walls, not through them.
+    shot.from.x = shot.from.x.clamp(1.4 - HALF, HALF - 1.4);
     shot.to = Vec3::new(f.x * 0.75, 1.1, -f.z - 3.5 * (1.0 - t));
     shot.wide = 62.0 + 6.0 * press;
     shot.shake = shot.shake.max(0.015 + 0.05 * press);

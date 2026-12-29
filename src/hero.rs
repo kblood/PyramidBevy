@@ -44,7 +44,10 @@ pub struct Orbit {
 #[derive(Component)]
 pub struct TorchFire;
 #[derive(Component)]
-pub struct TorchLight;
+/// The second one, close by and weak, shows the back of who carries the torch.
+pub struct TorchLight {
+    fill: bool,
+}
 
 pub const RUN: f32 = 4.3;
 /// Seconds that a torch burns.
@@ -85,7 +88,13 @@ pub fn torch_for(commands: &mut Commands, kit: &Kit, shadow_maps_enabled: bool) 
     commands.spawn((Here, TorchFire, fire(kit, Vec3::ZERO, 0.001, 0.3)));
     commands.spawn((
         Here,
-        TorchLight,
+        TorchLight { fill: true },
+        PointLight { color: Color::linear_rgb(1.0, 0.66, 0.42), intensity: 0.0, range: 4.5, radius: 0.3, shadow_maps_enabled: false, ..default() },
+        Transform::default(),
+    ));
+    commands.spawn((
+        Here,
+        TorchLight { fill: false },
         PointLight { color: Color::linear_rgb(1.0, 0.60, 0.29), intensity: 0.0, range: 15.0, radius: 0.08, shadow_maps_enabled, shadow_depth_bias: 0.06, ..default() },
         Transform::default(),
     ));
@@ -321,7 +330,7 @@ fn torch(
     time: Res<Time>,
     heroes: Query<(&Figure, Option<&Explorer>)>,
     mut fires: Query<(Entity, &mut crate::look::Flame, &mut Transform, Has<ChildOf>), (With<TorchFire>, Without<TorchLight>)>,
-    mut lights: Query<(&mut PointLight, &mut Transform), With<TorchLight>>,
+    mut lights: Query<(&TorchLight, &mut PointLight, &mut Transform)>,
     places: Query<&GlobalTransform>,
     eye: Query<&Transform, (With<crate::look::Eye>, Without<TorchLight>, Without<TorchFire>)>,
     tomb: Option<Res<Tomb>>,
@@ -355,8 +364,13 @@ fn torch(
         let at = tomb.maze.push(at, 0.3);
         fire = Vec3::new(at.x, fire.y.max(1.5), at.y);
     }
-    for (mut l, mut p) in &mut lights {
-        l.intensity = (14_000.0 + 235_000.0 * part.powf(0.6) * low) * flicker(t, 0.2) * dusk;
+    let strong = (14_000.0 + 235_000.0 * part.powf(0.6) * low) * flicker(t, 0.2) * dusk;
+    for (which, mut l, mut p) in &mut lights {
+        l.intensity = strong * if which.fill { 0.11 } else { 1.0 };
+        if which.fill {
+            p.translation = fire + (eye.translation - fire).clamp_length_max(1.3) + Vec3::Y * 0.3;
+            continue;
+        }
         p.translation = if p.translation.distance(fire) > 1.5 { fire } else { p.translation.lerp(fire, (time.delta_secs() * 14.0).min(1.0)) };
     }
 }

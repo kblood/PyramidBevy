@@ -277,6 +277,11 @@ fn walk(bot: &mut Bot, t: &Tomb, h: &Explorer, beasts: &Query<&Beast>, items: &Q
         let side = if h.at.x >= a.x { 1.0 } else { -1.0 };
         next = if (h.at.x - a.x).abs() < 1.3 && h.at.y > a.y - 0.9 { Vec2::new(a.x + side * 1.6, h.at.y) } else { Vec2::new(a.x + side * 1.6, a.y - 1.6) };
     }
+    // Through the middle of an opening, not along its side.
+    let ahead = (Cell::of(next).middle() - cell.middle()).normalize_or_zero();
+    if (h.at - cell.middle()).perp_dot(ahead).abs() > 0.6 && !t.maze.sanctum.has(cell) {
+        next = cell.middle();
+    }
     let mut to = next - h.at;
     if let Some(b) = foe {
         let d = b.at - h.at;
@@ -295,7 +300,7 @@ fn walk(bot: &mut Bot, t: &Tomb, h: &Explorer, beasts: &Query<&Beast>, items: &Q
         }
     }
     if bot.hangs > 2 && bot.here / RATE % 3 == 0 {
-        to = Vec2::new(-to.y, to.x);
+        to = cell.middle() - h.at;
     }
     let near_altar = !t.open && t.seals >= SEALS && !t.king && h.at.distance(a) < 1.8;
     if near_altar {

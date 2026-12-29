@@ -21,7 +21,10 @@ use bevy::{
     render::view::screenshot::{Screenshot, save_to_disk},
     time::TimeUpdateStrategy,
 };
-use std::{path::PathBuf, time::Duration};
+use std::{
+    path::PathBuf,
+    time::{Duration, Instant},
+};
 
 #[derive(Resource)]
 struct Bot {
@@ -43,6 +46,8 @@ struct Bot {
     said: u32,
     /// Milliseconds of each frame of this stage.
     took: Vec<f32>,
+    /// The clock of the wall; that of the game goes in equal steps.
+    clock: Instant,
 }
 
 const RATE: u32 = 30;
@@ -81,6 +86,7 @@ pub fn add(app: &mut App, args: &[String]) {
         steps: value("--at").map(|v| v.split(',').filter_map(|n| n.parse::<f32>().ok()).map(|s| (s * RATE as f32) as u32).collect()).unwrap_or_default(),
         said: 0,
         took: Vec::new(),
+        clock: Instant::now(),
     };
     let mut options = app.world_mut().resource_mut::<Options>();
     options.quality = number("--quality", 2).min(2) as u8;
@@ -92,11 +98,11 @@ pub fn add(app: &mut App, args: &[String]) {
 }
 
 /// How long the game takes to be there; counted only when everything has come in.
-fn watch(mut commands: Commands, mut bot: ResMut<Bot>, kit: Res<Kit>, stage: Res<State<Stage>>, screen: Res<Screen>, run: Res<Run>, tomb: Option<Res<Tomb>>, fade: Res<Fade>, mut exit: MessageWriter<AppExit>, real: Res<Time<Real>>) {
+fn watch(mut commands: Commands, mut bot: ResMut<Bot>, kit: Res<Kit>, stage: Res<State<Stage>>, screen: Res<Screen>, run: Res<Run>, tomb: Option<Res<Tomb>>, fade: Res<Fade>, mut exit: MessageWriter<AppExit>) {
     if kit.part() < 1.0 {
         // Files come in real time.
         std::thread::sleep(Duration::from_millis(5));
-        if real.elapsed_secs() > 240.0 {
+        if bot.clock.elapsed().as_secs() > 240 {
             error!("still loading: {:.2}", kit.part());
             exit.write(AppExit::error());
         }
@@ -105,7 +111,9 @@ fn watch(mut commands: Commands, mut bot: ResMut<Bot>, kit: Res<Kit>, stage: Res
     bot.frame += 1;
     bot.here += 1;
     let now = *stage.get();
-    bot.took.push(real.delta_secs() * 1000.0);
+    let ms = bot.clock.elapsed().as_secs_f32() * 1000.0;
+    bot.took.push(ms);
+    bot.clock = Instant::now();
     let pace = |bot: &mut Bot| {
         bot.took.sort_by(f32::total_cmp);
         let n = bot.took.len();

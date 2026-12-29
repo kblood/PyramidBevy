@@ -277,6 +277,15 @@ fn walk(bot: &mut Bot, t: &Tomb, h: &Explorer, beasts: &Query<&Beast>, items: &Q
         let side = if h.at.x >= a.x { 1.0 } else { -1.0 };
         next = if (h.at.x - a.x).abs() < 1.3 && h.at.y > a.y - 0.9 { Vec2::new(a.x + side * 1.6, h.at.y) } else { Vec2::new(a.x + side * 1.6, a.y - 1.6) };
     }
+    if t.maze.sanctum.has(cell) && !t.open {
+        let d = next - h.at;
+        let on = (a - h.at).dot(d) / d.length_squared().max(0.01);
+        if on > 0.0 && on < 1.0 && (h.at + d * on).distance(a) < 1.25 {
+            let away = (h.at - a).normalize_or(Vec2::Y);
+            let round = if away.perp_dot(d) < 0.0 { Vec2::new(away.y, -away.x) } else { Vec2::new(-away.y, away.x) };
+            next = a + (away + round).normalize() * 1.9;
+        }
+    }
     // Through the middle of an opening, not along its side.
     let ahead = (Cell::of(next).middle() - cell.middle()).normalize_or_zero();
     if (h.at - cell.middle()).perp_dot(ahead).abs() > 0.6 && !t.maze.sanctum.has(cell) {

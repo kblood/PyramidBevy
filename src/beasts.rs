@@ -30,7 +30,7 @@ impl Kind {
         "squash"
     }
     fn life(self) -> i32 {
-        [2, 1, 9][self as usize]
+        [2, 1, 8][self as usize]
     }
     /// Roaming, hunting: metres in a second.
     fn speed(self) -> [f32; 2] {
@@ -48,7 +48,7 @@ impl Kind {
     }
     /// Warning, blow, and rest afterwards in seconds. The warning can be read, and dodged.
     fn times(self) -> [f32; 3] {
-        [[0.75, 0.45, 1.3], [0.5, 0.5, 0.9], [0.85, 0.5, 1.7]][self as usize]
+        [[0.75, 0.45, 1.3], [0.5, 0.5, 0.9], [0.95, 0.5, 2.0]][self as usize]
     }
 }
 #[derive(Clone, Copy, PartialEq, Debug)]
@@ -95,11 +95,13 @@ impl Beast {
         }
         true
     }
-    /// Back to where it was at first, when the player has fallen.
+    /// Back to where it was at first, when the player has fallen. The King keeps its wounds: nobody has to start over with it.
     pub fn home(&mut self) {
         if self.life > 0 {
             (self.at, self.mind, self.goal) = (self.start, Mind::Roam, None);
-            self.life = self.kind.life();
+            if self.kind != Kind::King {
+                self.life = self.kind.life();
+            }
         }
     }
     pub fn angry(&self) -> bool {
@@ -163,7 +165,7 @@ fn think(
         let fire = fires.iter().filter(|f| f.lit && f.at.distance(b.at) < 3.4 && tomb.maze.sees(f.at, b.at)).map(|f| f.at).next();
         let [mut warn, strike, rest] = b.kind.times();
         if b.kind == Kind::King && b.life <= 3 {
-            warn = 0.62;
+            warn = 0.72;
         }
         let [from, reach] = b.kind.reach();
         let mut wish = Vec2::ZERO;

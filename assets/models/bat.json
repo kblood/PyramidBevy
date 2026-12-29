@@ -1,0 +1,18 @@
+{
+ "id": "bat",
+ "name": "Bat",
+ "side": "",
+ "height": 0.22,
+ "about": "Small cartoon bat, 0.7 m span. Flies in loops, hangs upside down.",
+ "clips": {
+  "fly": {
+   "seconds": 0.4,
+   "loop": true
+  },
+  "hang": {
+   "seconds": 2.0,
+   "loop": true
+  }
+ },
+ "attacks": {}
+}

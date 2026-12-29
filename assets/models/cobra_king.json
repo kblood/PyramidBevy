@@ -1,0 +1,59 @@
+{
+ "id": "cobra_king",
+ "name": "Great cobra guardian",
+ "side": "",
+ "height": 2.2,
+ "about": "great cobra guardian",
+ "clips": {
+  "idle": {
+   "seconds": 2.4,
+   "loop": true
+  },
+  "slither": {
+   "seconds": 1.0,
+   "loop": true,
+   "speed": 2.64
+  },
+  "windup": {
+   "seconds": 0.7,
+   "loop": false
+  },
+  "strike": {
+   "seconds": 0.45,
+   "loop": false
+  },
+  "hit": {
+   "seconds": 0.35,
+   "loop": false
+  },
+  "death": {
+   "seconds": 1.1,
+   "loop": false
+  },
+  "sleep": {
+   "seconds": 3.0,
+   "loop": true
+  }
+ },
+ "attacks": {
+  "strike": {
+   "label": "Bite",
+   "kind": "melee",
+   "hit_at": [
+    0.12
+   ],
+   "reach": 2.8600000000000003,
+   "radius": 0.0,
+   "color": "#c8452c",
+   "damage": "physical",
+   "effect": "poison",
+   "bone": null,
+   "at": [
+    0,
+    0,
+    0
+   ],
+   "about": "lunges from the windup and bites at 0.12 s"
+  }
+ }
+}

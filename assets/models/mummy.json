@@ -1,0 +1,48 @@
+{
+ "id": "mummy",
+ "name": "Mummy",
+ "side": "",
+ "height": 1.65,
+ "about": "A friendly mummy in beige wraps, with two glowing eyes and a gold and turquoise collar.",
+ "clips": {
+  "lie": {
+   "seconds": 3.0,
+   "loop": true
+  },
+  "rise": {
+   "seconds": 2.6,
+   "loop": false
+  },
+  "idle": {
+   "seconds": 2.8,
+   "loop": true
+  },
+  "walk": {
+   "seconds": 0.6,
+   "loop": true,
+   "speed": 1.8
+  },
+  "run": {
+   "seconds": 0.4,
+   "loop": true,
+   "speed": 4.6
+  },
+  "jump": {
+   "seconds": 0.7,
+   "loop": false
+  },
+  "scared": {
+   "seconds": 0.8,
+   "loop": true
+  },
+  "wave": {
+   "seconds": 1.4,
+   "loop": false
+  },
+  "cheer": {
+   "seconds": 1.0,
+   "loop": true
+  }
+ },
+ "attacks": {}
+}

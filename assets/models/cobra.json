@@ -1,0 +1,59 @@
+{
+ "id": "cobra",
+ "name": "King cobra",
+ "side": "",
+ "height": 1.0,
+ "about": "king cobra",
+ "clips": {
+  "idle": {
+   "seconds": 2.4,
+   "loop": true
+  },
+  "slither": {
+   "seconds": 1.0,
+   "loop": true,
+   "speed": 1.2
+  },
+  "windup": {
+   "seconds": 0.7,
+   "loop": false
+  },
+  "strike": {
+   "seconds": 0.45,
+   "loop": false
+  },
+  "hit": {
+   "seconds": 0.35,
+   "loop": false
+  },
+  "death": {
+   "seconds": 1.1,
+   "loop": false
+  },
+  "sleep": {
+   "seconds": 3.0,
+   "loop": true
+  }
+ },
+ "attacks": {
+  "strike": {
+   "label": "Bite",
+   "kind": "melee",
+   "hit_at": [
+    0.12
+   ],
+   "reach": 1.3,
+   "radius": 0.0,
+   "color": "#c8452c",
+   "damage": "physical",
+   "effect": "poison",
+   "bone": null,
+   "at": [
+    0,
+    0,
+    0
+   ],
+   "about": "lunges from the windup and bites at 0.12 s"
+  }
+ }
+}

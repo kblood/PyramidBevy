@@ -1,0 +1,59 @@
+{
+ "id": "scarab",
+ "name": "Scarab",
+ "side": "",
+ "height": 0.3,
+ "about": "Hunts in the dark, backs off from braziers. Glowing red eyes.",
+ "clips": {
+  "idle": {
+   "seconds": 1.6,
+   "loop": true
+  },
+  "walk": {
+   "seconds": 0.5,
+   "loop": true,
+   "speed": 2.2
+  },
+  "windup": {
+   "seconds": 0.45,
+   "loop": false
+  },
+  "leap": {
+   "seconds": 0.5,
+   "loop": false
+  },
+  "hit": {
+   "seconds": 0.3,
+   "loop": false
+  },
+  "death": {
+   "seconds": 1.0,
+   "loop": false
+  },
+  "shy": {
+   "seconds": 0.6,
+   "loop": true
+  }
+ },
+ "attacks": {
+  "leap": {
+   "label": "Leap",
+   "kind": "leap",
+   "hit_at": [
+    0.25
+   ],
+   "reach": 0.6,
+   "radius": 0.25,
+   "color": "#c8452c",
+   "damage": "physical",
+   "effect": null,
+   "bone": null,
+   "at": [
+    0,
+    0,
+    0
+   ],
+   "about": ""
+  }
+ }
+}

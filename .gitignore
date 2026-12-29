@@ -3,3 +3,4 @@ test-results/
 dist/
 __pycache__/
 *.log
+art/previews/

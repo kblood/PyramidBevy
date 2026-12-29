@@ -1,0 +1,151 @@
+//! The Hollow Pyramid: a labyrinth by torchlight.
+
+pub mod altar;
+pub mod beasts;
+pub mod bot;
+pub mod dice;
+pub mod escape;
+pub mod hero;
+pub mod hud;
+pub mod kit;
+pub mod look;
+pub mod maze;
+pub mod pad;
+pub mod puzzle;
+pub mod save;
+pub mod scenes;
+pub mod shape;
+pub mod sound;
+pub mod tomb;
+
+use bevy::prelude::*;
+
+pub const TITLE: &str = "The Hollow Pyramid";
+
+/// Where the picture goes: an image when nobody looks.
+#[derive(Resource, Default, Clone)]
+pub struct Screen {
+    pub image: Option<Handle<Image>>,
+    pub size: UVec2,
+}
+
+#[derive(States, Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+pub enum Stage {
+    #[default]
+    Load,
+    /// Black, for one picture: everything of the last stage is gone before the next is built.
+    Between,
+    Title,
+    /// The film before the first floor.
+    Arrival,
+    Maze,
+    /// The mummy wakes.
+    Wake,
+    Escape,
+    Dawn,
+    Rush,
+    Gallery,
+}
+
+/// Belongs to the stage that is on, and goes with it.
+#[derive(Component, Clone, Copy)]
+pub struct Here;
+
+/// From one stage to the next through black.
+#[derive(Resource, Default)]
+pub struct Fade {
+    /// 1 is black.
+    pub dark: f32,
+    next: Option<Stage>,
+    blinks: bool,
+    /// This picture is the darkest one of a blink.
+    pub black: bool,
+}
+impl Fade {
+    pub fn to(&mut self, stage: Stage) {
+        if self.next.is_none() {
+            self.next = Some(stage);
+        }
+    }
+    pub fn blink(&mut self) {
+        self.blinks = true;
+    }
+    pub fn going(&self) -> bool {
+        self.next.is_some() || self.blinks
+    }
+}
+
+/// The game stands still: the menu is open.
+#[derive(Resource, Default)]
+pub struct Halt(pub bool);
+pub fn running(halt: Res<Halt>) -> bool {
+    !halt.0
+}
+
+/// Words on the screen.
+#[derive(Resource, Default)]
+pub struct Say {
+    pub line: String,
+    pub line_for: f32,
+    pub big: String,
+    pub big_for: f32,
+    /// What the button does here, as long as it is so.
+    pub hint: &'static str,
+}
+impl Say {
+    pub fn tell(&mut self, line: impl Into<String>, seconds: f32) {
+        (self.line, self.line_for) = (line.into(), seconds);
+    }
+}
+
+fn fade(time: Res<Time>, mut fade: ResMut<Fade>, mut next: ResMut<NextState<Stage>>, stage: Res<State<Stage>>, mut say: ResMut<Say>, dt: Res<Time<Real>>) {
+    let step = time.delta_secs().max(dt.delta_secs()).min(0.05) * 2.2;
+    fade.black = false;
+    if *stage.get() == Stage::Between {
+        let to = fade.next.take().unwrap_or(Stage::Title);
+        *say = Say::default();
+        next.set(to);
+        return;
+    }
+    if fade.going() {
+        fade.dark = (fade.dark + step).min(1.0);
+        if fade.dark == 1.0 {
+            if fade.next.is_some() {
+                next.set(Stage::Between);
+            } else {
+                (fade.black, fade.blinks) = (true, false);
+            }
+        }
+    } else {
+        fade.dark = (fade.dark - step * 0.7).max(0.0);
+    }
+}
+fn clear(mut commands: Commands, all: Query<Entity, With<Here>>, mut halt: ResMut<Halt>) {
+    for e in &all {
+        commands.entity(e).try_despawn();
+    }
+    halt.0 = false;
+}
+fn begin(kit: Option<Res<kit::Kit>>, mut fade: ResMut<Fade>, start: Res<Start>) {
+    fade.dark = 1.0;
+    if kit.is_some_and(|k| k.part() >= 1.0) {
+        fade.to(start.0);
+    }
+}
+/// The stage after loading.
+#[derive(Resource)]
+pub struct Start(pub Stage);
+
+/// The game itself, after Bevy's plugins and the resources [`Screen`] and [`Start`].
+pub fn add_game(app: &mut App) {
+    app.init_state::<Stage>()
+        .insert_resource(Fade { dark: 1.0, ..default() })
+        .init_resource::<Halt>()
+        .init_resource::<Say>()
+        .add_systems(First, fade.after(bevy::time::TimeSystems))
+        .add_systems(OnEnter(Stage::Between), clear)
+        .add_systems(Update, begin.run_if(in_state(Stage::Load)))
+        .add_plugins((save::SavePlugin, pad::PadPlugin, kit::KitPlugin, look::LookPlugin, sound::SoundPlugin))
+        .add_plugins((tomb::TombPlugin, hero::HeroPlugin, beasts::BeastPlugin, altar::AltarPlugin, escape::EscapePlugin))
+        .add_plugins((scenes::ScenesPlugin, hud::HudPlugin));
+}

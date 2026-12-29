@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Hollow Pyramid</title>
+<style>
+  @font-face { font-family: Lilita; src: url(assets/fonts/LilitaOne-Regular.ttf); }
+  html, body { margin: 0; height: 100%; background: #0b0509; overflow: hidden; }
+  body { font: 22px Lilita, sans-serif; color: #ffedc7; }
+  #stage { position: fixed; inset: 0; }
+  #game { display: block; width: 100%; height: 100%; outline: none; }
+  #page { position: fixed; inset: 0; display: grid; place-content: center; justify-items: center; gap: 22px; text-align: center; padding: 24px;
+    background: radial-gradient(circle at 50% 42%, #4a1f1a, #0b0509 68%); transition: opacity .6s; }
+  #page.gone { opacity: 0; pointer-events: none; }
+  h1 { margin: 0; font-size: clamp(38px, 8vw, 84px); font-weight: normal; line-height: 1; color: #ffc24d; text-shadow: 0 6px 0 #1c0a10; }
+  p { margin: 0; max-width: 34em; line-height: 1.5; }
+  #bar { width: min(420px, 80vw); height: 16px; border: 3px solid #1c0a10; border-radius: 12px; background: #1c0a1099; overflow: hidden; }
+  #bar i { display: block; height: 100%; width: 0; background: #ff9a2a; }
+  button { font: inherit; font-size: 28px; color: #fff; background: #cc471f; border: 0; border-radius: 12px; padding: 12px 34px; cursor: pointer; }
+  button:hover, button:focus-visible { background: #e65a2b; outline: 3px solid #ffc24d; }
+</style>
+<div id="stage"><canvas id="game" tabindex="0"></canvas></div>
+<main id="page">
+  <h1>The Hollow Pyramid</h1>
+  <p id="words">Lighting the torch...</p>
+  <div id="bar"><i></i></div>
+  <button id="go" hidden>Play</button>
+  <p id="keys">Mouse and W A S D to walk, left button to swing the torch, Tab for the map, Esc for the menu. A gamepad works too.</p>
+</main>
+<script type="module" src="boot.js"></script>
+</html>

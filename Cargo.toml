@@ -1,0 +1,60 @@
+[package]
+name = "pyramid-bevy"
+description = "The Hollow Pyramid: a labyrinth by torchlight, relic altars and a friendly mummy"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.99"
+license = "MIT OR Apache-2.0"
+repository = "https://github.com/kblood/PyramidBevy"
+publish = false
+default-run = "HollowPyramid"
+
+[lib]
+name = "pyramid"
+path = "src/lib.rs"
+
+[[bin]]
+name = "HollowPyramid"
+path = "src/main.rs"
+
+[dependencies]
+bevy = { version = "=0.20.1", default-features = false, features = [
+    "std", "async_executor", "bevy_asset", "bevy_log", "bevy_winit", "bevy_window", "bevy_render", "bevy_core_pipeline",
+    "bevy_pbr", "bevy_mesh", "bevy_shader", "bevy_image", "bevy_camera", "bevy_light", "bevy_color", "bevy_state",
+    "bevy_ui", "bevy_ui_render", "bevy_text", "png", "jpeg", "keyboard", "mouse",
+    "bevy_gltf", "bevy_animation", "gltf_animation", "bevy_post_process", "bevy_anti_alias",
+    # Without it no model can be placed: its parts are copied by reflection.
+    "reflect_auto_register",
+    "bevy_audio", "vorbis",
+] }
+
+[target.'cfg(not(target_family = "wasm"))'.dependencies]
+bevy = { version = "=0.20.1", default-features = false, features = ["multi_threaded", "bevy_gilrs", "x11", "wayland"] }
+
+[target.'cfg(target_family = "wasm")'.dependencies]
+bevy = { version = "=0.20.1", default-features = false, features = ["webgl2", "web", "bevy_gilrs"] }
+wasm-bindgen = "0.2"
+web-sys = { version = "0.3", features = ["Window", "Storage", "Document", "Element", "Location"] }
+
+[profile.dev]
+opt-level = 1
+debug = false
+[profile.dev.package."*"]
+opt-level = 3
+
+[profile.release]
+debug = false
+strip = true
+
+# For the browser: tools/build-web.mjs.
+[profile.web]
+inherits = "release"
+strip = false
+opt-level = "s"
+panic = "abort"
+lto = "fat"
+codegen-units = 1
+
+[lints.clippy]
+too_many_arguments = "allow"
+type_complexity = "allow"

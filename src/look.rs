@@ -157,7 +157,11 @@ fn dress(
     *seen = if outside { Visibility::Inherited } else { Visibility::Hidden };
     let from = sun_at(*mood);
     *at = Transform::from_translation(from).looking_at(Vec3::ZERO, Vec3::Y);
-    light.illuminance = if outside { 9200.0 } else { 0.0 };
+    light.illuminance = match *mood {
+        Mood::Dusk => 9200.0,
+        Mood::Dawn => 6800.0,
+        Mood::Tomb(_) => 0.0,
+    };
     light.shadow_maps_enabled = outside;
     let (top, low, ground, haze);
     match *mood {
@@ -186,7 +190,7 @@ fn dress(
         env,
         Bloom { intensity: if outside { 0.10 } else { 0.16 }, max_mip_dimension: if q == 0 { 256 } else { 512 }, ..Bloom::NATURAL },
         ColorGrading {
-            global: ColorGradingGlobal { exposure: if outside { 0.35 } else { 0.55 }, post_saturation: 1.12, ..default() },
+            global: ColorGradingGlobal { exposure: [0.35, 0.05, 0.55][if !outside { 2 } else { usize::from(*mood == Mood::Dawn) }], post_saturation: 1.12, ..default() },
             shadows: ColorGradingSection { lift: 0.0, ..default() },
             midtones: ColorGradingSection { contrast: 1.04, ..default() },
             highlights: ColorGradingSection::default(),
@@ -421,6 +425,10 @@ pub fn outside<T: Bundle + Clone>(commands: &mut Commands, kit: &Kit, meshes: &m
     }
     put("tent", 13.0, 24.0, -2.2, 1.0);
     put("camel", 9.0, 25.0, -2.0, 1.0);
+    // Fire burns deep in the hall behind the portal.
+    for (y, size) in [(3.6, 3.4), (4.4, 7.0)] {
+        commands.spawn((tag.clone(), Outside, Mesh3d(kit.card.clone()), MeshMaterial3d(kit.glow.clone()), Transform::from_xyz(0.0, y, -9.2).with_scale(Vec3::splat(size)), plain()));
+    }
     let sun = sun_at(mood);
     for i in 0..16 {
         let a = i as f32 / 16.0 * TAU + dice.between(-0.1, 0.1);

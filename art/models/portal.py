@@ -1,8 +1,7 @@
 """The portal: the temple entrance in the pyramid's recess. 14 m wide, 10 m high.
 
 Coordinates: origin on the ground at the middle of the facade's front face (y = 0). The facade is y 0..1.6, the
-steps reach out to y -8 (8 treads down to z 0), the corridor goes back to y 9.8 (8.2 m deep, 3.2 m wide, 5 m high),
-with its glowing end at y 9.7. In the pyramid, put the origin at (0, -19, 0): the recess back wall.
+steps reach out to y -8 (8 treads down to z 0), the corridor goes back to y 9.8 (8.2 m deep, 3.2 m wide, 5 m high). In the pyramid, put the origin at (0, -19, 0): the recess back wall.
 """
 import sys, os, math
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
@@ -17,14 +16,6 @@ SILL = 2.4
 
 def box(at, size, color=STONE, top=TOP, taper=1.0, **kw):
     m.box('root', at, size, color, taper=taper, color2=top, **kw)
-
-
-def sheet(points, color, glow=0):
-    """A flat quad (or fan) of the given (x, y, z) points, for glow and for panels."""
-    v = [Vector(p) for p in points]
-    n = len(v)
-    faces = [list(range(n))] if n == 4 else [[0, i, i + 1] for i in range(1, n - 1)]
-    m.raw(v, faces, 'root', color, glow=glow, shade=0.0)
 
 
 # steps: 8 broad treads from the ground up to the sill
@@ -78,8 +69,5 @@ for y in (3.2, 5.4, 7.6):
     box((0, y, DOOR_Z - 0.35), (3.2, 0.5, 0.7), DARK, top=TOP, bevel=.08)
 box((0, 10.1, 4.9), (6.0, 0.6, 6.0), EDGE, top=DARK)                       # back wall of the hall
 
-# the glow at the far end of the corridor, two layers for a soft warm light
-sheet([(-1.2, 9.7, SILL + 0.6), (1.2, 9.7, SILL + 0.6), (1.2, 9.7, DOOR_Z - 0.4), (-1.2, 9.7, DOOR_Z - 0.4)], '#e8833a', glow=1.1)
-sheet([(-0.6, 9.5, SILL + 1.6), (0.6, 9.5, SILL + 1.6), (0.6, 9.5, DOOR_Z - 1.2), (-0.6, 9.5, DOOR_Z - 1.2)], '#ffb45a', glow=1.6)
-
+# the light at the far end of the hall is put there by the game (look.rs)
 m.done()

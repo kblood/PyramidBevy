@@ -111,7 +111,7 @@ fn walk(
     let ease = if wish == Vec2::ZERO { 13.0 } else { 9.0 };
     let speed = h.speed;
     h.speed += (wish - speed) * (dt * ease).min(1.0);
-    let to = tomb.push(h.at + h.speed * dt, 0.34);
+    let to = tomb.push(h.at + h.speed * dt, 0.42);
     let went = to.distance(h.at);
     h.at = to;
     if wish.length() > 0.3 {
@@ -321,7 +321,10 @@ fn torch(
     time: Res<Time>,
     heroes: Query<(&Figure, Option<&Explorer>)>,
     mut fires: Query<(Entity, &mut crate::look::Flame, &mut Transform, Has<ChildOf>), (With<TorchFire>, Without<TorchLight>)>,
-    mut lights: Query<(Entity, &mut PointLight, &mut Transform, Has<ChildOf>), With<TorchLight>>,
+    mut lights: Query<(&mut PointLight, &mut Transform), With<TorchLight>>,
+    places: Query<&GlobalTransform>,
+    eye: Query<&Transform, (With<crate::look::Eye>, Without<TorchLight>, Without<TorchFire>)>,
+    tomb: Option<Res<Tomb>>,
     mood: Res<crate::look::Mood>,
 ) {
     let Some((figure, hero)) = heroes.iter().find(|h| h.0.model == "explorer") else { return };
@@ -337,11 +340,23 @@ fn torch(
         }
     }
     let dusk = if matches!(*mood, crate::look::Mood::Tomb(_)) { 1.0 } else { 0.35 };
-    for (e, mut l, mut p, held) in &mut lights {
-        l.intensity = (14_000.0 + 235_000.0 * part.powf(0.6) * low) * flicker(t, 0.2) * dusk;
-        if !held {
-            p.translation = CUP * 1.75;
-            commands.entity(e).insert(ChildOf(bone));
+    let (Ok(hand), Ok(eye)) = (places.get(bone), eye.single()) else { return };
+    // The light burns a little nearer to the camera than the flame, or one would only ever see the dark side of who carries it.
+    // And never inside a wall, however close he walks along it.
+    let mut fire = hand.transform_point(CUP * 1.6);
+    let mut off = eye.translation - fire;
+    off.y = 0.0;
+    fire += off.normalize_or_zero() * (off.length() * 0.3).min(0.75);
+    if let (Some(h), Some(tomb)) = (hero, tomb) {
+        let mut at = Vec2::new(fire.x, fire.z);
+        if !tomb.maze.sees(h.at, at) {
+            at = h.at;
         }
+        let at = tomb.maze.push(at, 0.3);
+        fire = Vec3::new(at.x, fire.y.max(1.5), at.y);
+    }
+    for (mut l, mut p) in &mut lights {
+        l.intensity = (14_000.0 + 235_000.0 * part.powf(0.6) * low) * flicker(t, 0.2) * dusk;
+        p.translation = if p.translation.distance(fire) > 1.5 { fire } else { p.translation.lerp(fire, (time.delta_secs() * 14.0).min(1.0)) };
     }
 }

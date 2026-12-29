@@ -4,7 +4,7 @@
 //! Time goes in equal steps, so a run is always the same. It ends with an error if it does not get there.
 
 use crate::{
-    Fade, Screen, Stage, Start,
+    Fade, Hold, Screen, Stage, Start,
     altar::{Play, Use},
     beasts::Beast,
     escape::{Bar, Flight},
@@ -98,7 +98,7 @@ pub fn add(app: &mut App, args: &[String]) {
 }
 
 /// How long the game takes to be there; counted only when everything has come in.
-fn watch(mut commands: Commands, mut bot: ResMut<Bot>, kit: Res<Kit>, stage: Res<State<Stage>>, screen: Res<Screen>, run: Res<Run>, tomb: Option<Res<Tomb>>, fade: Res<Fade>, mut exit: MessageWriter<AppExit>) {
+fn watch(mut commands: Commands, mut bot: ResMut<Bot>, kit: Res<Kit>, stage: Res<State<Stage>>, screen: Res<Screen>, run: Res<Run>, tomb: Option<Res<Tomb>>, fade: Res<Fade>, hold: Res<Hold>, mut exit: MessageWriter<AppExit>) {
     if kit.part() < 1.0 {
         // Files come in real time.
         std::thread::sleep(Duration::from_millis(5));
@@ -106,6 +106,11 @@ fn watch(mut commands: Commands, mut bot: ResMut<Bot>, kit: Res<Kit>, stage: Res
             error!("still loading: {:.2}", kit.part());
             exit.write(AppExit::error());
         }
+        return;
+    }
+    if hold.on {
+        // The shaders are made in real time too.
+        std::thread::sleep(Duration::from_millis(5));
         return;
     }
     bot.frame += 1;
@@ -178,8 +183,13 @@ fn drive(
     items: Query<(&Item, &GlobalTransform)>,
     orbit: Res<Orbit>,
     mut show: ResMut<Show>,
+    hold: Res<Hold>,
 ) {
     let mut new = Pad { driven: true, cursor: Vec2::splat(0.5), ..default() };
+    if hold.on {
+        *pad = new;
+        return;
+    }
     let here = bot.here;
     let whole = bot.play == "all";
     // Presses are apart from each other.
@@ -260,7 +270,7 @@ fn walk(bot: &mut Bot, t: &Tomb, h: &Explorer, beasts: &Query<&Beast>, items: &Q
         t.altar() + Vec2::Y * 1.35
     };
     let to = Cell::of(goal);
-    let mut next = if to == cell || !t.maze.inside(to) || t.maze.sanctum.has(cell) && t.maze.sanctum.has(to) { goal } else { t.maze.path(cell, to).get(1).map_or(goal, |c| c.middle()) };
+    let mut next = if to == cell || !t.maze.inside(to) || t.maze.sanctum.has(cell) && t.maze.sanctum.has(to) { goal } else { t.maze.path(cell, to).first().map_or(goal, |c| c.middle()) };
     // Round the altar, not through it.
     let a = t.altar();
     if t.maze.sanctum.has(cell) && t.open && h.at.y > a.y - 1.2 {

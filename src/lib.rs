@@ -18,7 +18,15 @@ pub mod shape;
 pub mod sound;
 pub mod tomb;
 
-use bevy::prelude::*;
+use bevy::{
+    platform::time::Instant,
+    prelude::*,
+    render::{Render, RenderApp, render_resource::PipelineCache},
+};
+use std::sync::{
+    Arc,
+    atomic::{AtomicUsize, Ordering},
+};
 
 pub const TITLE: &str = "The Hollow Pyramid";
 
@@ -98,7 +106,34 @@ impl Say {
     }
 }
 
-fn fade(time: Res<Time>, mut fade: ResMut<Fade>, mut next: ResMut<NextState<Stage>>, stage: Res<State<Stage>>, mut say: ResMut<Say>, dt: Res<Time<Real>>) {
+/// How many shaders the graphics card is still being given.
+#[derive(Resource, Clone, Default)]
+struct Waiting(Arc<AtomicUsize>);
+fn count(cache: Res<PipelineCache>, waiting: Res<Waiting>) {
+    waiting.0.store(cache.waiting_pipelines().count(), Ordering::Relaxed);
+}
+/// A new stage stays black, and its clock stands still, until everything in it can be drawn. Or it would begin with an empty picture.
+#[derive(Resource)]
+pub struct Hold {
+    pub on: bool,
+    quiet: u32,
+    pub since: Instant,
+}
+fn hold(mut hold: ResMut<Hold>, waiting: Res<Waiting>, stage: Res<State<Stage>>, mut clock: ResMut<Time<Virtual>>) {
+    if stage.is_changed() && !matches!(stage.get(), Stage::Load | Stage::Between) {
+        *hold = Hold { on: true, quiet: 0, since: Instant::now() };
+        clock.pause();
+    }
+    if hold.on {
+        hold.quiet = if waiting.0.load(Ordering::Relaxed) == 0 { hold.quiet + 1 } else { 0 };
+        if hold.quiet > 8 || hold.since.elapsed().as_secs() > 25 {
+            hold.on = false;
+            clock.unpause();
+        }
+    }
+}
+
+fn fade(time: Res<Time>, hold: Res<Hold>, mut fade: ResMut<Fade>, mut next: ResMut<NextState<Stage>>, stage: Res<State<Stage>>, mut say: ResMut<Say>, dt: Res<Time<Real>>) {
     let step = time.delta_secs().max(dt.delta_secs()).min(0.05) * 2.2;
     fade.black = false;
     if *stage.get() == Stage::Between {
@@ -116,7 +151,7 @@ fn fade(time: Res<Time>, mut fade: ResMut<Fade>, mut next: ResMut<NextState<Stag
                 (fade.black, fade.blinks) = (true, false);
             }
         }
-    } else {
+    } else if !hold.on {
         fade.dark = (fade.dark - step * 0.7).max(0.0);
     }
 }
@@ -138,11 +173,17 @@ pub struct Start(pub Stage);
 
 /// The game itself, after Bevy's plugins and the resources [`Screen`] and [`Start`].
 pub fn add_game(app: &mut App) {
+    let waiting = Waiting::default();
+    app.insert_resource(waiting.clone());
+    if let Some(render) = app.get_sub_app_mut(RenderApp) {
+        render.insert_resource(waiting).add_systems(Render, count);
+    }
     app.init_state::<Stage>()
         .insert_resource(Fade { dark: 1.0, ..default() })
         .init_resource::<Halt>()
         .init_resource::<Say>()
-        .add_systems(First, fade.after(bevy::time::TimeSystems))
+        .insert_resource(Hold { on: false, quiet: 0, since: Instant::now() })
+        .add_systems(First, (hold.before(bevy::time::TimeSystems), fade.after(bevy::time::TimeSystems)))
         .add_systems(OnEnter(Stage::Between), clear)
         .add_systems(Update, begin.run_if(in_state(Stage::Load)))
         .add_plugins((save::SavePlugin, pad::PadPlugin, kit::KitPlugin, look::LookPlugin, sound::SoundPlugin))

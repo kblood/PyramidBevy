@@ -165,7 +165,7 @@ fn load(mut commands: Commands, server: Res<AssetServer>, mut meshes: ResMut<Ass
     let glow = card("dot", AlphaMode::Add, [0.30, 0.10, 0.02]);
     let sun = card("dot", AlphaMode::Add, [2.6, 1.5, 0.6]);
     let star = card("star", AlphaMode::Add, [3.0; 3]);
-    let smoke = card("smoke", AlphaMode::Blend, [0.35, 0.33, 0.31]);
+    let smoke = card("smoke", AlphaMode::Blend, [0.30, 0.20, 0.13]);
     let blob = card("blob", AlphaMode::Blend, [1.0; 3]);
     let clouds = ["cloud_a", "cloud_b", "cloud_c"].map(|n| card(n, AlphaMode::Blend, [1.35, 1.05, 0.98]));
     let flames = (0..16)

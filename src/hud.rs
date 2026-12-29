@@ -380,7 +380,7 @@ fn words(time: Res<Time>, halt: Res<Halt>, mut say: ResMut<Say>) {
 fn show(
     mut nodes: Query<(&Slot, &mut Node, Option<&mut Text>, Option<&mut TextColor>, Option<&mut ImageNode>, Option<&mut BackgroundColor>, Option<&mut UiTransform>)>,
     stage: Res<State<Stage>>,
-    (halt, say, fade, pad, on, run, kit, gallery): (Res<Halt>, Res<Say>, Res<Fade>, Res<Pad>, Res<Use>, Res<Run>, Res<Kit>, Res<Show>),
+    (halt, say, fade, hold, pad, on, run, kit, gallery): (Res<Halt>, Res<Say>, Res<Fade>, Res<crate::Hold>, Res<Pad>, Res<Use>, Res<Run>, Res<Kit>, Res<Show>),
     tomb: Option<Res<Tomb>>,
     play: Option<Res<Play>>,
     flight: Option<Res<Flight>>,
@@ -505,8 +505,8 @@ fn show(
                 continue;
             }
             Slot::Loading => {
-                on_it = stage == Stage::Load;
-                words = Some(format!("Lighting the torch...  {:.0} %", kit.part() * 100.0));
+                on_it = stage == Stage::Load || hold.on && hold.since.elapsed().as_secs_f32() > 0.7;
+                words = Some(if hold.on { "Lighting the torch...".into() } else { format!("Lighting the torch...  {:.0} %", kit.part() * 100.0) });
             }
         }
         n.display = if on_it { Display::Flex } else { Display::None };

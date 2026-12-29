@@ -3,12 +3,18 @@
 A labyrinth by torchlight, for Windows, Linux and the browser. Written in Rust with [Bevy](https://bevy.org) 0.20.
 It is the 3D sister of the C64 game of the same name in `bevy-retro`.
 
+| | |
+|---|---|
+| ![The title](docs/pictures/title.jpg) | ![The green floor](docs/pictures/floor2.jpg) |
+| ![The Great Cobra](docs/pictures/king.jpg) | ![The altar](docs/pictures/altar.jpg) |
+
 Three floors of a pyramid that moves its walls. On each one there are three golden seals to find; when you take one, the
 labyrinth shifts. With all three the altar wakes: lay relics in rows of three until it has what it wishes for, and the great door
 opens. At the bottom somebody has been waiting for company for four thousand years, and then you had better run.
 
 - Your torch burns down. A brazier lights it again, scarabs keep away from the fire, and if you fall you wake up at the last one.
 - Cobras rear up before they strike. That is the moment to swing.
+- The Great Cobra guards the last altar. Its hood is hard while it rears up and strikes; hit it as it catches its breath.
 - **Relic Rush** in the menu is the altar by itself, sixty seconds, with a record. The gallery opens after the escape.
 
 | | Mouse and keys | Gamepad |

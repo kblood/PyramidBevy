@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // What GitHub built: node tools/ci.mjs            the newest run, its jobs, and the errors of failed ones
 //                    node tools/ci.mjs wait <job>          the same, as soon as that job has ended (at most 40 minutes)
-//                    node tools/ci.mjs get <name> <dir>    fetches and unpacks an artifact of the newest run that has it
+//                    node tools/ci.mjs get <name> <dir>    fetches and unpacks an artifact of the newest run, waits two minutes for it
 import { execFileSync, spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -12,9 +12,14 @@ const json = async (path) => (await api(path)).json();
 const unpack = (zip) => spawnSync('python', ['-I', '-m', 'zipfile', '-e', zip, dir]).status === 0;
 const [what, name, dir] = process.argv.slice(2);
 if (what === 'get') {
-  const { artifacts } = await json(`actions/artifacts?name=${name}&per_page=1`);
-  if (!artifacts?.length) { console.log('not there'); process.exit(1); }
-  const a = artifacts[0];
+  // It shows up some seconds after its job has ended. An older one would be the wrong program.
+  const { workflow_runs: [r] } = await json('actions/runs?per_page=1');
+  let a;
+  for (let i = 0; i < 12 && !a; i++) {
+    if (i) await new Promise((go) => setTimeout(go, 10e3));
+    a = (await json(`actions/runs/${r.id}/artifacts?name=${name}`)).artifacts?.[0];
+  }
+  if (!a) { console.log(`not there: ${name} of ${r.head_sha.slice(0, 7)}`); process.exit(1); }
   mkdirSync(dir, { recursive: true });
   const zip = join(dir, 'artifact.zip'); // It may hold a file called <name>.zip.
   writeFileSync(zip, Buffer.from(await (await api(a.archive_download_url)).arrayBuffer()));

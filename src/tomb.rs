@@ -332,7 +332,7 @@ pub fn build(
     let d = maze.door.middle();
     commands.spawn((Here, Mesh3d(kit.card.clone()), MeshMaterial3d(deep), Transform::from_xyz(d.x, 1.3, d.y - CELL + 0.25).with_scale(Vec3::new(1.8, 2.6, 1.0)), plain()));
     // Brightest low in the middle, where the stairs lead on.
-    commands.spawn((Here, Mesh3d(kit.card.clone()), MeshMaterial3d(kit.sun.clone()), Transform::from_xyz(d.x, 0.9, d.y - CELL + 0.32).with_scale(Vec3::new(2.4, 2.8, 1.0)), plain()));
+    commands.spawn((Here, Mesh3d(kit.card.clone()), MeshMaterial3d(kit.glow.clone()), Transform::from_xyz(d.x, 0.9, d.y - CELL + 0.32).with_scale(Vec3::new(2.4, 2.8, 1.0)), plain()));
     let s = maze.start.edge(2);
     commands.spawn((Here, prop(&kit, "seal_door", place(s).with_translation(flat(s.middle(), 0.0) - Vec3::Z * 0.16).with_rotation(Quat::from_rotation_y(PI)))));
 

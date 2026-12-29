@@ -10,7 +10,7 @@ use crate::{
     escape::{Bar, Flight},
     hero::{Explorer, Orbit, turn},
     kit::Kit,
-    maze::{Cell, SEALS},
+    maze::{CELL, Cell, PILLAR, SEALS},
     pad::{Pad, PadSet},
     save::Options,
     scenes::Show,
@@ -271,19 +271,15 @@ fn walk(bot: &mut Bot, t: &Tomb, h: &Explorer, beasts: &Query<&Beast>, items: &Q
     };
     let to = Cell::of(goal);
     let mut next = if to == cell || !t.maze.inside(to) || t.maze.sanctum.has(cell) && t.maze.sanctum.has(to) { goal } else { t.maze.path(cell, to).first().map_or(goal, |c| c.middle()) };
-    // Round the altar, not through it.
+    // Round the altar and the pillars, not through them.
     let a = t.altar();
-    if t.maze.sanctum.has(cell) && t.open && h.at.y > a.y - 1.2 {
-        let side = if h.at.x >= a.x { 1.0 } else { -1.0 };
-        next = if (h.at.x - a.x).abs() < 1.3 && h.at.y > a.y - 0.9 { Vec2::new(a.x + side * 1.6, h.at.y) } else { Vec2::new(a.x + side * 1.6, a.y - 1.6) };
-    }
-    if t.maze.sanctum.has(cell) && !t.open {
+    if t.maze.sanctum.has(cell) || t.maze.hall_of(cell).is_some() {
         let d = next - h.at;
-        let on = (a - h.at).dot(d) / d.length_squared().max(0.01);
-        if on > 0.0 && on < 1.0 && (h.at + d * on).distance(a) < 1.25 {
-            let away = (h.at - a).normalize_or(Vec2::Y);
-            let round = if away.perp_dot(d) < 0.0 { Vec2::new(away.y, -away.x) } else { Vec2::new(-away.y, away.x) };
-            next = a + (away + round).normalize() * 1.9;
+        let on = |p: Vec2| (p - h.at).dot(d) / d.length_squared().max(0.01);
+        let round = std::iter::once((a, 1.3)).chain(t.maze.pillars.iter().map(|&(x, z)| (Vec2::new(x as f32, z as f32) * CELL, PILLAR + 0.5)));
+        let first = round.filter(|&(p, wide)| on(p) > 0.0 && on(p) < 1.0 && (h.at + d * on(p)).distance(p) < wide).min_by(|a, b| on(a.0).total_cmp(&on(b.0)));
+        if let Some((p, wide)) = first {
+            next = p + (h.at + d * on(p) - p).normalize_or(d.perp().normalize_or(Vec2::X)) * (wide + 0.35);
         }
     }
     // Through the middle of an opening, not along its side.

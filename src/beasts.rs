@@ -30,7 +30,7 @@ impl Kind {
         "squash"
     }
     fn life(self) -> i32 {
-        [2, 1, 6][self as usize]
+        [2, 1, 9][self as usize]
     }
     /// Roaming, hunting: metres in a second.
     fn speed(self) -> [f32; 2] {
@@ -48,7 +48,7 @@ impl Kind {
     }
     /// Warning, blow, and rest afterwards in seconds. The warning can be read, and dodged.
     fn times(self) -> [f32; 3] {
-        [[0.75, 0.45, 1.3], [0.5, 0.5, 0.9], [0.85, 0.5, 1.1]][self as usize]
+        [[0.75, 0.45, 1.3], [0.5, 0.5, 0.9], [0.85, 0.5, 1.7]][self as usize]
     }
 }
 #[derive(Clone, Copy, PartialEq, Debug)]
@@ -76,16 +76,24 @@ pub struct Beast {
     aim: Vec2,
 }
 impl Beast {
-    pub fn struck(&mut self, from: Vec2, figure: &mut Figure) {
+    /// False: it glanced off. The King's hood is hard while it rears up and strikes; it is open to blows as it rests.
+    pub fn struck(&mut self, from: Vec2, figure: &mut Figure) -> bool {
+        if self.kind == Kind::King && matches!(self.mind, Mind::Warn(_) | Mind::Strike(..)) {
+            return false;
+        }
         self.life -= 1;
         self.push = (self.at - from).normalize_or(Vec2::Y) * if self.kind == Kind::King { 1.0 } else { 4.5 };
         if self.life <= 0 {
             self.mind = Mind::Dead(0.0);
             figure.end_in("death");
         } else {
-            self.mind = Mind::Stun(if self.kind == Kind::King { 0.35 } else { 0.7 });
+            // The King does not lose its head over a blow, or one could hit it until it falls.
+            if self.kind != Kind::King {
+                self.mind = Mind::Stun(0.7);
+            }
             figure.act("hit");
         }
+        true
     }
     /// Back to where it was at first, when the player has fallen.
     pub fn home(&mut self) {
@@ -153,7 +161,10 @@ fn think(
         }
         let sees = alive && gap < 11.0 && tomb.maze.sees(b.at, hero.at);
         let fire = fires.iter().filter(|f| f.lit && f.at.distance(b.at) < 3.4 && tomb.maze.sees(f.at, b.at)).map(|f| f.at).next();
-        let [warn, strike, rest] = b.kind.times();
+        let [mut warn, strike, rest] = b.kind.times();
+        if b.kind == Kind::King && b.life <= 3 {
+            warn = 0.62;
+        }
         let [from, reach] = b.kind.reach();
         let mut wish = Vec2::ZERO;
         let mut face = None;
@@ -239,7 +250,7 @@ fn think(
                             hear.write(Hear::new("gong", 0.9));
                             say.big = "The Great Cobra".into();
                             say.big_for = 2.6;
-                            say.tell("Dodge when it rears up, then strike", 5.0);
+                            say.tell("Get away when it rears up. Strike as it catches its breath!", 6.0);
                         }
                         Kind::Cobra => _ = hear.write(Hear::at("hiss", 0.35, b.at)),
                         Kind::Scarab => _ = hear.write(Hear::at("chitter", 0.5, b.at)),

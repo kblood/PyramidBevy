@@ -21,8 +21,21 @@ if (Context) {
 }
 // Esc gives the mouse back and the browser keeps that key for itself. The game hears of it here, unless it let go of the mouse itself.
 let own = false;
+// A browser hands the mouse over only just after a click or a key. A film can end long after the last one: then the game
+// gets the mouse with the next click.
+let wanted = false;
+const ask = $('game').requestPointerLock.bind($('game'));
+const take = () => {
+  if (wanted && !document.pointerLockElement) Promise.resolve(ask()).catch(() => {});
+};
+$('game').requestPointerLock = () => {
+  wanted = true;
+  take();
+};
+$('game').addEventListener('pointerdown', take);
 const exit = document.exitPointerLock.bind(document);
 document.exitPointerLock = () => {
+  wanted = false;
   own = !!document.pointerLockElement;
   exit();
 };

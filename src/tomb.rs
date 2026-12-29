@@ -324,12 +324,13 @@ pub fn build(
         wall(&mut commands, &kit, &fit, &mut dice, beyond.edge(side));
     }
     let mut lit_card = |light: Vec3, alpha: AlphaMode| paints.add(StandardMaterial { base_color: Color::linear_rgb(light.x, light.y, light.z), unlit: true, alpha_mode: alpha, cull_mode: None, ..default() });
-    let day = lit_card(Vec3::new(1.15, 0.52, 0.17), AlphaMode::Opaque);
+    let day = lit_card(Vec3::new(5.0, 3.6, 2.2), AlphaMode::Opaque);
+    let deep = lit_card(Vec3::new(1.15, 0.52, 0.17), AlphaMode::Opaque);
     let beam_paint = lit_card(Vec3::new(1.0, 0.78, 0.5), AlphaMode::Add);
     let door = place(maze.door);
     commands.spawn((Here, Door, prop(&kit, "seal_door", door)));
     let d = maze.door.middle();
-    commands.spawn((Here, Mesh3d(kit.card.clone()), MeshMaterial3d(day.clone()), Transform::from_xyz(d.x, 1.3, d.y - CELL + 0.25).with_scale(Vec3::new(1.8, 2.6, 1.0)), plain()));
+    commands.spawn((Here, Mesh3d(kit.card.clone()), MeshMaterial3d(deep), Transform::from_xyz(d.x, 1.3, d.y - CELL + 0.25).with_scale(Vec3::new(1.8, 2.6, 1.0)), plain()));
     // Brightest low in the middle, where the stairs lead on.
     commands.spawn((Here, Mesh3d(kit.card.clone()), MeshMaterial3d(kit.sun.clone()), Transform::from_xyz(d.x, 0.9, d.y - CELL + 0.32).with_scale(Vec3::new(2.4, 2.8, 1.0)), plain()));
     let s = maze.start.edge(2);
@@ -344,8 +345,8 @@ pub fn build(
                 let (a, b) = (turn * Vec3::new(-0.95 * wide, 0.0, 0.95 * wide), turn * Vec3::new(0.95 * wide, 0.0, 0.95 * wide));
                 let up = turn * Vec3::new(0.0, HIGH, -0.42 * wide);
                 s.face(a, b - a, up, (6, 8), (Vec2::ZERO, Vec2::ONE), &|p, _| {
-                    let side = (turn.inverse() * p).x / 0.95;
-                    let l = 0.16 * smooth(p.y / 2.0 + 0.1) * (1.0 - side * side).max(0.0);
+                    let side = (turn.inverse() * p).x / (0.95 * wide);
+                    let l = 0.05 * smooth(p.y / 2.0 + 0.1) * (1.0 - side * side).max(0.0);
                     [l, l, l, 1.0]
                 });
             }

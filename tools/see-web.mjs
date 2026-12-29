@@ -43,7 +43,7 @@ try {
   await page.keyboard.press('Escape');
   await wait(12); await see('4-maze'); console.log('maze fps', await fps());
   await page.mouse.click(width * 0.5, height * 0.5);
-  await page.keyboard.down('KeyW'); await wait(2); await see('5-walk'); await page.keyboard.up('KeyW');
+  await page.keyboard.down('KeyW'); await wait(2); console.log('mouse held', await page.evaluate(() => !!document.pointerLockElement)); await see('5-walk'); await page.keyboard.up('KeyW');
   await page.mouse.move(width * 0.7, height * 0.5, { steps: 8 }); await wait(1); await page.mouse.click(width * 0.7, height * 0.5); await wait(0.3); await see('6-swing');
   await page.keyboard.press('Tab'); await wait(1); await see('7-map'); await page.keyboard.press('Tab');
   await page.keyboard.press('Escape'); await wait(1); await see('8-pause');

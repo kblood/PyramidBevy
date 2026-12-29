@@ -151,12 +151,22 @@ fn dress(
     mut paints: ResMut<Assets<StandardMaterial>>,
 ) {
     // Dust takes no light of its own: it is told how bright the place is.
-    if let Some(mut dust) = kit.and_then(|k| paints.get_mut(&k.smoke)) {
+    if let Some(mut dust) = kit.as_ref().and_then(|k| paints.get_mut(&k.smoke)) {
         dust.base_color = match *mood {
             Mood::Dusk => Color::linear_rgba(1.5, 0.86, 0.46, 0.55),
             Mood::Dawn => Color::linear_rgba(1.5, 1.0, 0.62, 0.55),
             Mood::Tomb(_) => Color::linear_rgba(0.42, 0.25, 0.14, 0.6),
         };
+    }
+    // Every floor is cut from its own stone: golden sandstone, green limestone, red granite.
+    if let Some(kit) = &kit {
+        let floor = if let Mood::Tomb(floor) = *mood { floor.min(2) } else { 0 };
+        for (kind, tint) in [(Stone::Wall, 1.0), (Stone::Floor, 1.0), (Stone::Glyphs, 0.5)] {
+            let to = [Vec3::ONE, Vec3::new(0.52, 0.86, 0.80), Vec3::new(0.92, 0.48, 0.42)][floor];
+            if let Some(mut paint) = kit.stone.get(&kind).and_then(|h| paints.get_mut(h)) {
+                paint.base_color = rgb(Vec3::ONE.lerp(to, tint));
+            }
+        }
     }
     let q = usize::from(options.quality);
     let (mut light, mut at) = sun.into_inner();

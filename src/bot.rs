@@ -288,6 +288,9 @@ fn walk(bot: &mut Bot, t: &Tomb, h: &Explorer, beasts: &Query<&Beast>, items: &Q
         if d.length() < 2.1 + b.kind.wide() {
             to = if d.length() < 1.2 { d * 0.01 } else { d };
             pad.swing = beat;
+            if b.kind == crate::beasts::Kind::King && b.warns() {
+                (to, pad.swing) = (-d, false);
+            }
             // Swings go where one looks: the camera comes round to it.
         }
     }

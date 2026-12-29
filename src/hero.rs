@@ -183,10 +183,10 @@ fn hit(
     for (mut b, mut f) in &mut beasts {
         if b.life > 0 && reaches(b.at, 2.15 + b.kind.wide()) {
             let from = hero.at;
-            b.struck(from, &mut f);
+            let felt = b.struck(from, &mut f);
             let up = Vec3::new(b.at.x, 0.7, b.at.y);
-            fly.write(Fly(Burst::Spark, up, 18, 2.2));
-            hear.write(Hear::at(if b.life <= 0 { b.kind.dies() } else { "hit" }, 0.9, b.at));
+            fly.write(Fly(Burst::Spark, up, if felt { 18 } else { 5 }, 2.2));
+            hear.write(Hear::at(if !felt { "reject" } else if b.life <= 0 { b.kind.dies() } else { "hit" }, 0.9, b.at));
             shot.shake = shot.shake.max(0.05);
         }
     }

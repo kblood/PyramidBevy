@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // Opens the built game in a headless, silent Chrome, plays a little with real keys and mouse, and takes pictures:
 //   node tools/see-web.mjs <dir of build-web> <dir for pictures> [module folder with puppeteer-core]
+// Without a graphics card (CI): SOFT=1 draws on the processor, SIZE=640x360 makes it lighter, SLOW=4 waits four times as long.
 import { createReadStream, existsSync, mkdirSync, statSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { createRequire } from 'node:module';
@@ -17,7 +18,10 @@ const server = createServer((q, a) => {
 await new Promise((go) => server.listen(0, '127.0.0.1', go));
 mkdirSync(out, { recursive: true });
 const chrome = process.env.CHROME ?? ['C:/Program Files/Google/Chrome/Application/chrome.exe', '/usr/bin/google-chrome'].find(existsSync);
-const browser = await puppeteer.launch({ executablePath: chrome, headless: true, timeout: 240e3, protocolTimeout: 240e3, args: ['--mute-audio', '--window-size=1280,720', '--ignore-gpu-blocklist'], defaultViewport: { width: 1280, height: 720 } });
+const [width, height] = (process.env.SIZE ?? '1280x720').split('x').map(Number);
+const slow = Number(process.env.SLOW ?? 1);
+const soft = process.env.SOFT ? ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--no-sandbox'] : [];
+const browser = await puppeteer.launch({ executablePath: chrome, headless: true, timeout: 240e3, protocolTimeout: 240e3, args: ['--mute-audio', `--window-size=${width},${height}`, '--ignore-gpu-blocklist', ...soft], defaultViewport: { width, height } });
 let bad = 0;
 try {
   const page = await browser.newPage();
@@ -26,10 +30,10 @@ try {
   page.on('response', (r) => { if (r.status() >= 400) { bad++; console.log(r.status(), r.url()); } });
   const start = Date.now();
   const see = async (name) => { await page.screenshot({ path: join(out, `${name}.png`) }); console.log(((Date.now() - start) / 1000).toFixed(1), name); };
-  const wait = (s) => new Promise((go) => setTimeout(go, s * 1000));
+  const wait = (s) => new Promise((go) => setTimeout(go, s * 1000 * slow));
   const fps = () => page.evaluate(() => new Promise((go) => { let n = 0; const t = performance.now(); const f = () => { n++; const d = performance.now() - t; d < 3000 ? requestAnimationFrame(f) : go((n * 1000 / d).toFixed(1)); }; requestAnimationFrame(f); }));
   await page.goto(`http://127.0.0.1:${server.address().port}/`);
-  await page.waitForSelector('#go:not([hidden])', { timeout: 60e3 });
+  await page.waitForSelector('#go:not([hidden])', { timeout: 240e3 });
   console.log(await page.evaluate(() => { const g = document.createElement('canvas').getContext('webgl2'); return g.getParameter(g.getExtension('WEBGL_debug_renderer_info').UNMASKED_RENDERER_WEBGL); }));
   await see('1-page');
   await page.click('#go');
@@ -38,9 +42,9 @@ try {
   await wait(14); await see('3-film'); console.log('film fps', await fps());
   await page.keyboard.press('Escape');
   await wait(12); await see('4-maze'); console.log('maze fps', await fps());
-  await page.mouse.click(640, 360);
+  await page.mouse.click(width * 0.5, height * 0.5);
   await page.keyboard.down('KeyW'); await wait(2); await see('5-walk'); await page.keyboard.up('KeyW');
-  await page.mouse.move(900, 360, { steps: 8 }); await wait(1); await page.mouse.click(900, 360); await wait(0.3); await see('6-swing');
+  await page.mouse.move(width * 0.7, height * 0.5, { steps: 8 }); await wait(1); await page.mouse.click(width * 0.7, height * 0.5); await wait(0.3); await see('6-swing');
   await page.keyboard.press('Tab'); await wait(1); await see('7-map'); await page.keyboard.press('Tab');
   await page.keyboard.press('Escape'); await wait(1); await see('8-pause');
 } catch (e) { bad++; console.log(String(e)); } finally { await browser.close(); server.close(); }

@@ -324,12 +324,14 @@ pub fn build(
         wall(&mut commands, &kit, &fit, &mut dice, beyond.edge(side));
     }
     let mut lit_card = |light: Vec3, alpha: AlphaMode| paints.add(StandardMaterial { base_color: Color::linear_rgb(light.x, light.y, light.z), unlit: true, alpha_mode: alpha, cull_mode: None, ..default() });
-    let day = lit_card(Vec3::new(5.0, 3.6, 2.2), AlphaMode::Opaque);
+    let day = lit_card(Vec3::new(1.15, 0.52, 0.17), AlphaMode::Opaque);
     let beam_paint = lit_card(Vec3::new(1.0, 0.78, 0.5), AlphaMode::Add);
     let door = place(maze.door);
     commands.spawn((Here, Door, prop(&kit, "seal_door", door)));
     let d = maze.door.middle();
     commands.spawn((Here, Mesh3d(kit.card.clone()), MeshMaterial3d(day.clone()), Transform::from_xyz(d.x, 1.3, d.y - CELL + 0.25).with_scale(Vec3::new(1.8, 2.6, 1.0)), plain()));
+    // Brightest low in the middle, where the stairs lead on.
+    commands.spawn((Here, Mesh3d(kit.card.clone()), MeshMaterial3d(kit.sun.clone()), Transform::from_xyz(d.x, 0.9, d.y - CELL + 0.32).with_scale(Vec3::new(2.4, 2.8, 1.0)), plain()));
     let s = maze.start.edge(2);
     commands.spawn((Here, prop(&kit, "seal_door", place(s).with_translation(flat(s.middle(), 0.0) - Vec3::Z * 0.16).with_rotation(Quat::from_rotation_y(PI)))));
 
@@ -655,7 +657,7 @@ fn bats(time: Res<Time>, hero: Single<&Explorer>, tomb: Res<Tomb>, mut all: Quer
     }
 }
 
-fn door(time: Res<Time>, tomb: Res<Tomb>, door: Single<&mut Transform, With<Door>>, mut hear: MessageWriter<Hear>, mut shot: ResMut<Shot>, mut fade: ResMut<crate::Fade>, hero: Single<&Explorer>, mut run: ResMut<Run>) {
+fn door(time: Res<Time>, mut tomb: ResMut<Tomb>, door: Single<&mut Transform, With<Door>>, mut hear: MessageWriter<Hear>, mut shot: ResMut<Shot>, mut fade: ResMut<crate::Fade>, hero: Single<&Explorer>, mut run: ResMut<Run>) {
     let mut at = door.into_inner();
     run.time += time.delta_secs();
     if !tomb.open {
@@ -667,6 +669,11 @@ fn door(time: Res<Time>, tomb: Res<Tomb>, door: Single<&mut Transform, With<Door
     if at.translation.y > -3.5 {
         at.translation.y -= time.delta_secs() * 1.1;
         shot.shake = shot.shake.max(0.03);
+    }
+    // Low enough to step over: now it lets people through.
+    let way = tomb.maze.door;
+    if at.translation.y < -2.4 && !tomb.maze.open(way) {
+        tomb.maze.set(way, true);
     }
     if hero.at.y < -1.0 && !fade.going() {
         if run.floor < 2 {

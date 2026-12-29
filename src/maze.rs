@@ -531,6 +531,25 @@ mod tests {
         m.things.iter().filter(|p| p.thing == t).count()
     }
     #[test]
+    fn one_can_walk_out_through_the_open_door() {
+        for seed in 0..30 {
+            let mut m = Maze::new(seed as usize % 3, seed);
+            let door = m.door.middle();
+            let go = |m: &Maze| {
+                let mut at = door + Vec2::Y * 1.5;
+                for _ in 0..60 {
+                    at = m.push(at - Vec2::Y * 0.05, 0.42);
+                }
+                at.y
+            };
+            assert!(go(&m) > 0.3, "closed");
+            m.set(m.door, true);
+            assert!(go(&m) < -1.0, "open: {}", go(&m));
+            assert!(m.whole());
+            m.distances(Cell::of(door - Vec2::Y));
+        }
+    }
+    #[test]
     fn every_maze_can_be_finished_also_after_the_stones_have_moved() {
         for seed in 0..120 {
             let floor = seed as usize % 3;

@@ -94,7 +94,7 @@ impl Plugin for AltarPlugin {
                 u.0 = false;
             })
             .add_systems(Update, step_up.run_if(in_state(Stage::Maze)).run_if(crate::running))
-            .add_systems(Update, (hand, game, pieces, marks, view).chain().run_if(resource_exists::<Play>).run_if(crate::running));
+            .add_systems(Update, (hand, game, pieces, marks, view).chain().distributive_run_if(resource_exists::<Play>).run_if(crate::running));
     }
 }
 

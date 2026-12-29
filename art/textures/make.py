@@ -605,6 +605,8 @@ def smoke_puff(C=256):
     n = ndi.gaussian_filter(RNG.standard_normal((C, C)), 6, mode="grid-wrap")
     n = n / (n.std() + 1e-9)
     a = np.clip(body * (0.92 + 0.08 * n), 0, 1) ** 1.3
+    # Thin at the rim, so that puffs melt into each other and leave no outline.
+    a = ndi.gaussian_filter(a, 9) * np.clip(1 - r ** 2, 0, 1) ** 0.8
     shade = 0.9 + 0.15 * (1 - (v + 1) / 2)
     rgb = np.stack([214 * shade, 204 * shade, 190 * shade], -1)
     out = np.zeros((C, C, 4))

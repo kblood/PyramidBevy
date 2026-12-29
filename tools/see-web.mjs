@@ -17,7 +17,7 @@ const server = createServer((q, a) => {
 await new Promise((go) => server.listen(0, '127.0.0.1', go));
 mkdirSync(out, { recursive: true });
 const chrome = process.env.CHROME ?? ['C:/Program Files/Google/Chrome/Application/chrome.exe', '/usr/bin/google-chrome'].find(existsSync);
-const browser = await puppeteer.launch({ executablePath: chrome, headless: true, args: ['--mute-audio', '--window-size=1280,720', '--ignore-gpu-blocklist'], defaultViewport: { width: 1280, height: 720 } });
+const browser = await puppeteer.launch({ executablePath: chrome, headless: true, timeout: 240e3, protocolTimeout: 240e3, args: ['--mute-audio', '--window-size=1280,720', '--ignore-gpu-blocklist'], defaultViewport: { width: 1280, height: 720 } });
 let bad = 0;
 try {
   const page = await browser.newPage();

@@ -19,24 +19,30 @@ jobs:
     runs-on: ubuntu-22.04
     steps:
       - uses: actions/checkout@v4
-      - run: sudo apt-get update -qq && sudo apt-get install -y -qq libasound2-dev libudev-dev libx11-dev libxkbcommon-dev libwayland-dev mesa-vulkan-drivers
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq libasound2-dev libudev-dev libx11-dev libxkbcommon-dev libwayland-dev
       - uses: Swatinem/rust-cache@v2
         with: { shared-key: linux, save-if: "true" }
       - run: cargo test --release --locked --lib
       - run: cargo build --release --locked
       - name: Pack
         run: |
-          mkdir -p out/HollowPyramid seen
+          mkdir -p out/HollowPyramid
           cp target/release/HollowPyramid out/HollowPyramid/ && cp -r assets LICENSE-* CREDITS.md README.md out/HollowPyramid/
           tar -C out -czf HollowPyramid-linux.tar.gz HollowPyramid
-      # The packed program without a graphics card (Mesa's lavapipe).
-      - name: Start
-        run: cd /tmp && timeout 400 $GITHUB_WORKSPACE/out/HollowPyramid/HollowPyramid --smoke --from maze --play still --at 0.5 --limit 1 --size 320x180 --quality 0 --out $GITHUB_WORKSPACE/seen
+      - uses: actions/upload-artifact@v4
+        with: { name: HollowPyramid-linux, path: HollowPyramid-linux.tar.gz }
+  # The packed program without a graphics card: Mesa's lavapipe draws. That of Ubuntu 22.04 takes for ever over Bevy's shaders.
+  start:
+    needs: linux
+    runs-on: ubuntu-latest
+    steps:
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq libasound2-dev libudev-dev libx11-dev libxkbcommon-dev libwayland-dev mesa-vulkan-drivers
+      - uses: actions/download-artifact@v4
+        with: { name: HollowPyramid-linux }
+      - run: tar xzf HollowPyramid-linux.tar.gz && timeout 500 HollowPyramid/HollowPyramid --smoke --from maze --play still --at 0.5 --limit 1 --size 640x360 --quality 0 --out seen
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: linux-seen, path: seen, if-no-files-found: ignore }
-      - uses: actions/upload-artifact@v4
-        with: { name: HollowPyramid-linux, path: HollowPyramid-linux.tar.gz }
   windows:
     runs-on: windows-latest
     steps:
@@ -72,7 +78,7 @@ jobs:
         with: { name: HollowPyramid-web, path: HollowPyramid-web.zip }
   release:
     if: startsWith(github.ref, 'refs/tags/v')
-    needs: [linux, windows, web]
+    needs: [start, windows, web]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@v4

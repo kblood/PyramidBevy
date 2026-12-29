@@ -720,15 +720,10 @@ def save_png(arr, name):
 XX, YY = np.meshgrid(np.arange(N, dtype=float), np.arange(N, dtype=float))
 
 
+# The stones, the ceiling and the frieze are painted by stones.py.
 SET_JOBS = {
     # name: (maker, seed, normal strength, both axes periodic)
-    "wall": (make_wall, 101, 0.9, True),
-    "glyphs": (make_glyphs, 102, 0.9, True),
-    "floor": (make_floor, 103, 0.9, True),
-    "ceiling": (make_ceiling, 104, 0.9, True),
-    "trim": (make_trim, 105, 0.9, False),
     "sand": (make_sand, 106, 0.9, True),
-    "limestone": (make_limestone, 107, 0.9, True),
 }
 
 

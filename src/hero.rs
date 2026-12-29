@@ -86,7 +86,7 @@ pub fn torch_for(commands: &mut Commands, kit: &Kit, shadow_maps_enabled: bool) 
     commands.spawn((
         Here,
         TorchLight,
-        PointLight { color: Color::linear_rgb(1.0, 0.56, 0.22), intensity: 0.0, range: 15.0, radius: 0.08, shadow_maps_enabled, shadow_depth_bias: 0.06, ..default() },
+        PointLight { color: Color::linear_rgb(1.0, 0.60, 0.29), intensity: 0.0, range: 15.0, radius: 0.08, shadow_maps_enabled, shadow_depth_bias: 0.06, ..default() },
         Transform::default(),
     ));
 }

@@ -175,7 +175,78 @@ def rock():
     save('rock', c, h, .82 + fbm(rng, 30) * .12, strength=.75)
 
 
+def over(size, draw, k=3):
+    """Something drawn smooth on a picture that repeats at its border."""
+    im = Image.new('L', (N * k, size * k)); d = ImageDraw.Draw(im); draw(d, k)
+    return np.asarray(im.resize((N, size), Image.LANCZOS), np.float32) / 255
+
+
+def ceiling():
+    """Night-blue plaster with the thin stars of the old tombs; where it has fallen off one sees the slabs."""
+    rng = np.random.default_rng(52)
+    c, h, r, inside = masonry(rng, 2, 1, ['a98a66', 'b5946c'], '35231f', gap=5, warp=7, round_=14, chips=.4, split=16, long=26)
+    off = np.clip((fbm(rng, 70) + fbm(rng, 14) * .35 - .27) * 9, 0, 1)
+    blue = rgb('1f3f86') * (1 + fbm(rng, 60)[..., None] * .35 + fbm(rng, 10)[..., None] * .10)
+    stars = []
+    for j in range(8):
+        for i in range(8): stars.append(((i + .5 * (j % 2) + .25) * 128 + rng.uniform(-7, 7), (j + .5) * 128 + rng.uniform(-7, 7), rng.uniform(0, 1.2), rng.uniform(25, 33)))
+    def draw(d, k):
+        for x, y, a, s in stars:
+            for ox in (-N, 0, N):
+                for arm in range(5):
+                    t = a + arm * 1.2566; ux, uy = np.cos(t), np.sin(t)
+                    d.polygon([((x + ox - uy * 4) * k, (y + ux * 4) * k), ((x + ox + ux * s - uy * 1.5) * k, (y + uy * s + ux * 1.5) * k), ((x + ox + ux * s + uy * 1.5) * k, (y + uy * s - ux * 1.5) * k), ((x + ox + uy * 4) * k, (y - ux * 4) * k)], fill=255)
+    m = over(N, draw)
+    plaster = mix(blue, rgb('e7b84e') * (1 + fbm(rng, 16)[..., None] * .2), m)
+    rim = np.clip(blur(off, 5) * 4 * (1 - off), 0, 1)
+    plaster = plaster * (1 + rim * .35)[..., None]
+    joint = np.clip((inside + 2) / 6, 0, 1)
+    c = mix(plaster * (.45 + .55 * joint)[..., None], c, off)
+    h = h * (.35 + .65 * off) + (1 - blur(off, 1.2)) * 7
+    save('ceiling', c, h, r, strength=.8)
+
+
+def trim():
+    """The frieze: lotus flowers and buds between bands of colour. A quarter as high as it is long."""
+    rng = np.random.default_rng(61); H = 256
+    y = np.arange(H, dtype=np.float32)[:, None] * np.ones((1, N), np.float32)
+    grain = lambda s: fbm(rng, s)[:H]
+    c = np.ones((H, N, 1), np.float32) * rgb('d9b27a'); h = np.zeros((H, N), np.float32)
+    def band(a, b, colour, up):
+        nonlocal c, h
+        m = ((y >= a) & (y < b)).astype(np.float32); c = mix(c, np.ones_like(c) * rgb(colour), m); h = h + m * up
+    band(0, 16, 'c9973f', 9); band(16, 22, '3b211d', -3); band(22, 46, '27607f', 3); band(46, 52, '3b211d', -3)
+    band(204, 210, '3b211d', -3); band(210, 234, '9c3a28', 3); band(234, 240, '3b211d', -3); band(240, 256, 'c9973f', 9)
+    # Little blocks in the coloured bands.
+    for a, b, one, two in ((22, 46, '2f8f80', 'e6d3a4'), (210, 234, 'e6d3a4', '27607f')):
+        i = (X[:H] // 32).astype(int) % 4
+        for k, col in ((1, one), (3, two)):
+            m = ((y >= a) & (y < b) & (i == k)).astype(np.float32); c = mix(c, np.ones_like(c) * rgb(col), m)
+        j = ((X[:H] % 32 < 3) & (y >= a) & (y < b)).astype(np.float32); c = mix(c, np.ones_like(c) * rgb('3b211d'), j); h = h - j * 3
+    def petals(x0, foot, spread, long, wide, n):
+        def draw(d, k):
+            for ox in (-N, 0, N):
+                for x in range(x0, N, 128):
+                    for p in range(n):
+                        a = (p - (n - 1) / 2) * spread; ux, uy = np.sin(a), -np.cos(a); q = []
+                        for t in np.linspace(0, 1, 12): w = wide * np.sin(np.pi * t ** .8) ; q.append((t * long, w))
+                        pts = [(x + ox + ux * l - uy * w, foot + uy * l + ux * w) for l, w in q] + [(x + ox + ux * l + uy * w, foot + uy * l - ux * w) for l, w in q[::-1]]
+                        d.polygon([(u * k, v * k) for u, v in pts], fill=255)
+        return over(H, draw)
+    def arcs(d, k):
+        for x in range(-128, N + 128, 128): d.arc([(x + 0) * k, 150 * k, (x + 128) * k, 236 * k], 200, 340, fill=255, width=6 * k)
+    m = over(H, arcs) * (y < 204); c = mix(c, np.ones_like(c) * rgb('2f7f5c'), m); h += m * 3
+    for args, col, up in (((64, 192, .44, 108, 15, 5), '2f7f5c', 4), ((64, 192, .38, 122, 11, 5), 'b8452f', 4), ((64, 192, .33, 104, 8, 3), 'f0dcae', 3), ((0, 190, .3, 72, 10, 3), '27607f', 4), ((0, 190, .1, 80, 7, 1), 'f0dcae', 3)):
+        m = petals(*args); line = np.clip(blur(m, 1.6) * 3 * (1 - m), 0, 1)
+        c = mix(c, np.ones_like(c) * rgb('3b211d'), line * .8); c = mix(c, np.ones_like(c) * rgb(col), m); h += blur(m, 1.2) * up
+    worn = np.clip(grain(46) * 4 - 1.0, 0, 1)
+    c = c * (1 + grain(50)[..., None] * .22 + grain(9)[..., None] * .07)
+    c = mix(c, rgb('c99a66') * (1 + grain(20)[..., None] * .2), worn * .8)
+    ck = cracks(rng, 9, 14)[:H]; c = mix(c, c * .45, ck); h = h - ck * 5 + grain(30) * 2
+    save('trim', c, h.astype(np.float32), (.80 + grain(24) * .12).astype(np.float32), strength=.8)
+
+
 if __name__ == '__main__':
     import sys
-    for f in (wall, glyphs, floor, limestone, rock):
+    for f in (wall, glyphs, floor, limestone, rock, ceiling, trim):
         if len(sys.argv) < 2 or f.__name__ in sys.argv[1:]: f(); print(f.__name__)

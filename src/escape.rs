@@ -195,7 +195,7 @@ fn build(mut commands: Commands, kit: Res<Kit>, run: Res<Run>, mut meshes: ResMu
         commands.spawn((Here, fire(&kit, cup, 0.7, dice.unit())));
         commands.spawn((
             Here,
-            PointLight { color: Color::linear_rgb(1.0, 0.48, 0.16), intensity: 260_000.0, range: 13.0, radius: 0.1, shadow_maps_enabled: false, ..default() },
+            PointLight { color: Color::linear_rgb(1.0, 0.56, 0.25), intensity: 260_000.0, range: 13.0, radius: 0.1, shadow_maps_enabled: false, ..default() },
             Transform::from_translation(cup + Vec3::new(-side * 0.5, 0.4, 0.0)),
         ));
     }

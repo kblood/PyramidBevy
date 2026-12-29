@@ -424,7 +424,7 @@ pub fn build(
         commands.spawn((
             Here,
             FireLight { whose: None, part: 0.0 },
-            PointLight { color: Color::linear_rgb(1.0, 0.50, 0.16), intensity: 0.0, range: 9.0, radius: 0.12, shadow_maps_enabled, ..default() },
+            PointLight { color: Color::linear_rgb(1.0, 0.56, 0.25), intensity: 0.0, range: 9.0, radius: 0.12, shadow_maps_enabled, ..default() },
             Transform::default(),
         ));
     }

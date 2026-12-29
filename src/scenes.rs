@@ -135,7 +135,7 @@ fn arrival(time: Res<Time>, mut reel: ResMut<Reel>, mut shot: ResMut<Shot>, hero
     let t = reel.0;
     film(
         &[
-            Take { from: 0.0, to: 6.5, eye: [v(13.0, 7.5, 47.0), v(7.0, 5.0, 42.0)], see: [v(0.0, 13.0, -10.0), v(0.5, 9.0, 0.0)], wide: 50.0 },
+            Take { from: 0.0, to: 6.5, eye: [v(12.5, 6.4, 50.0), v(6.6, 3.6, 41.0)], see: [v(0.5, 8.5, -8.0), v(0.6, 5.0, 2.0)], wide: 50.0 },
             Take { from: 6.5, to: 12.0, eye: [v(-4.2, 0.9, 13.5), v(-3.4, 1.1, 11.5)], see: [v(1.6, 1.6, 20.5), v(0.4, 1.7, 11.0)], wide: 44.0 },
             Take { from: 12.0, to: ARRIVAL, eye: [v(1.6, 1.7, 15.5), v(0.5, 2.2, 10.5)], see: [v(0.0, 3.6, 0.0), v(0.0, 2.6, -2.0)], wide: 54.0 },
         ],
@@ -203,7 +203,7 @@ pub fn chamber(commands: &mut Commands, kit: &Kit, meshes: &mut Assets<Mesh>, z:
         commands.spawn((Here, fire(kit, at + Vec3::Y * 0.98, 1.0, i as f32 * 0.4)));
         commands.spawn((
             Here,
-            PointLight { color: Color::linear_rgb(1.0, 0.52, 0.20), intensity: 330_000.0, range: 14.0, radius: 0.12, shadow_maps_enabled: i == 0, ..default() },
+            PointLight { color: Color::linear_rgb(1.0, 0.60, 0.29), intensity: 330_000.0, range: 14.0, radius: 0.12, shadow_maps_enabled: i == 0, ..default() },
             Transform::from_translation(at + Vec3::Y * 1.8 + Vec3::Z * 0.3),
         ));
     }

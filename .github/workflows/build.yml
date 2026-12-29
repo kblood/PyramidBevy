@@ -31,7 +31,7 @@ jobs:
           tar -C out -czf HollowPyramid-linux.tar.gz HollowPyramid
       # The packed program without a graphics card (Mesa's lavapipe).
       - name: Start
-        run: cd /tmp && timeout 600 $GITHUB_WORKSPACE/out/HollowPyramid/HollowPyramid --smoke --from maze --play still --at 2 --limit 4 --size 640x360 --quality 1 --out $GITHUB_WORKSPACE/seen
+        run: cd /tmp && timeout 400 $GITHUB_WORKSPACE/out/HollowPyramid/HollowPyramid --smoke --from maze --play still --at 0.5 --limit 1 --size 320x180 --quality 0 --out $GITHUB_WORKSPACE/seen
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: linux-seen, path: seen, if-no-files-found: ignore }

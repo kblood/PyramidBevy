@@ -1,4 +1,6 @@
 // Fetches the program, waits for a click (a browser plays no sound before one), and starts it.
+// Which build this is; tools/build-web.mjs puts it into the page.
+const BUILD = new URL(import.meta.url).search;
 const $ = (id) => document.getElementById(id);
 const stop = (words) => {
   $('page').classList.remove('gone', 'busy');
@@ -107,7 +109,7 @@ const key = (vertex, fragment, names) => JSON.stringify([vertex, fragment, names
   }
 }
 async function warm(show) {
-  const answer = await fetch('shaders.json.gz').catch(() => null);
+  const answer = await fetch(`shaders.json.gz${BUILD}`).catch(() => null);
   if (!answer?.ok) return;
   let body = answer.body;
   if (answer.headers.get('content-encoding') !== 'gzip') body = body.pipeThrough(new DecompressionStream('gzip'));
@@ -246,7 +248,7 @@ const ready = new Promise((go) => {
 });
 
 async function program() {
-  const answer = await fetch('game_bg.wasm.gz');
+  const answer = await fetch(`game_bg.wasm.gz${BUILD}`);
   if (!answer.ok) throw new Error(`the server says ${answer.status}`);
   const all = Number(answer.headers.get('content-length')) || 14e6;
   let came = 0;
@@ -266,7 +268,7 @@ async function program() {
 
 try {
   if (!pen) throw new Error('this browser has no WebGL 2');
-  const [{ default: init }, bytes] = await Promise.all([import('./game.js'), program()]);
+  const [{ default: init }, bytes] = await Promise.all([import(`./game.js${BUILD}`), program()]);
   if (!new URLSearchParams(location.search).has('cold')) {
     $('words').textContent = 'Painting the walls... Only the first time.';
     await warm((n, all) => ($('bar').firstElementChild.style.width = `${(n / all) * 100}%`));

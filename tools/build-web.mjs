@@ -2,6 +2,7 @@
 // Makes a folder of static files that runs the game in a browser: node tools/build-web.mjs --out <dir> [--program <file.wasm>]
 // Needs the target wasm32-unknown-unknown and wasm-bindgen in the version of Cargo.lock; uses wasm-opt if it is there.
 import { spawnSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { cpSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
@@ -36,6 +37,12 @@ if (has('wasm-opt')) {
 writeFileSync(`${raw}.gz`, gzipSync(readFileSync(raw), { level: 9 }));
 rmSync(raw);
 for (const f of ['index.html', 'boot.js', 'project.md']) cpSync(join(ROOT, 'web', f), join(out, f));
+// A browser may still hold some files of an older version, and they do not fit together. So the page asks for its own ones.
+const mark = createHash('sha256');
+for (const f of ['boot.js', 'game.js', 'game_bg.wasm.gz']) mark.update(readFileSync(join(out, f)));
+const page = readFileSync(join(out, 'index.html'), 'utf8');
+if (!page.includes('src="boot.js"')) fail('index.html has no boot.js');
+writeFileSync(join(out, 'index.html'), page.replace('src="boot.js"', `src="boot.js?${mark.digest('hex').slice(0, 10)}"`));
 rmSync(join(out, 'assets'), { recursive: true, force: true });
 cpSync(join(ROOT, 'assets'), join(out, 'assets'), { recursive: true });
 cpSync(join(ROOT, 'CREDITS.md'), join(out, 'CREDITS.md'));

@@ -86,7 +86,7 @@ jobs:
       - uses: actions/download-artifact@v4
         with: { name: HollowPyramid-web }
       - run: unzip -q HollowPyramid-web.zip -d site && mkdir modules && cd modules && npm init -y >/dev/null && npm i --silent puppeteer-core@24
-      - run: SOFT=1 SIZE=640x360 SLOW=3 node tools/see-web.mjs site seen modules
+      - run: SOFT=1 SIZE=1280x720 POINTS=2 SLOW=3 node tools/see-web.mjs site seen modules
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: browser-seen, path: seen }

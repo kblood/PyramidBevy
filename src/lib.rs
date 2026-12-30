@@ -155,6 +155,25 @@ fn fade(time: Res<Time>, hold: Res<Hold>, mut fade: ResMut<Fade>, mut next: ResM
         fade.dark = (fade.dark - step * 0.7).max(0.0);
     }
 }
+/// The web page round the game shows how far it is, until there is a first picture: a number of 100, then "on".
+#[cfg(target_family = "wasm")]
+fn tell_page(kit: Option<Res<kit::Kit>>, stage: Res<State<Stage>>, hold: Res<Hold>, fade: Res<Fade>, mut said: Local<String>) {
+    if *said == "on" {
+        return;
+    }
+    let far = match stage.get() {
+        Stage::Load => format!("{:.0}", kit.map_or(0.0, |k| k.part()) * 99.0),
+        Stage::Between => return,
+        _ if hold.on || fade.dark > 0.9 => "100".into(),
+        _ => "on".into(),
+    };
+    if far != *said
+        && let Some(page) = web_sys::window().and_then(|w| w.document()).and_then(|d| d.document_element())
+    {
+        let _ = page.set_attribute("data-game", &far);
+        *said = far;
+    }
+}
 fn clear(mut commands: Commands, all: Query<Entity, With<Here>>, mut halt: ResMut<Halt>) {
     for e in &all {
         commands.entity(e).try_despawn();
@@ -189,4 +208,6 @@ pub fn add_game(app: &mut App) {
         .add_plugins((save::SavePlugin, pad::PadPlugin, kit::KitPlugin, look::LookPlugin, sound::SoundPlugin))
         .add_plugins((tomb::TombPlugin, hero::HeroPlugin, beasts::BeastPlugin, altar::AltarPlugin, escape::EscapePlugin))
         .add_plugins((scenes::ScenesPlugin, hud::HudPlugin));
+    #[cfg(target_family = "wasm")]
+    app.add_systems(Last, tell_page);
 }

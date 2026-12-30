@@ -47,7 +47,7 @@ document.addEventListener('pointerlockchange', () => {
 });
 $('game').addEventListener('contextmenu', (e) => e.preventDefault());
 
-// Bevy's shaders carry two kinds of shadow that this game has none of, and Windows spends most of its time on them.
+// Bevy's shaders carry shadows that this game has none of, and Windows spends most of its time on them.
 const lean = (text) => {
   for (const name of ['sample_shadow_cubemap_pcss', 'sample_shadow_map_pcss', 'fetch_spot_shadow']) {
     const at = text.search(new RegExp(`^float \\w*${name}\\(`, 'm'));
@@ -55,22 +55,65 @@ const lean = (text) => {
     const to = from < 0 ? -1 : text.indexOf('\n}\n', from);
     if (to > 0) text = `${text.slice(0, from)}{\nreturn 1.0;${text.slice(to)}`;
   }
-  return text;
-};
-const { shaderSource } = WebGL2RenderingContext.prototype;
-WebGL2RenderingContext.prototype.shaderSource = function (shader, text) {
-  shaderSource.call(this, shader, lean(text));
+  // The sun's shadow, worked out four times over. In WebGL it has a single cascade, so there is no next one to fade into; and the
+  // haze begins farther out than the shadow reaches.
+  return text
+    .replace(/= \w*sample_directional_cascade\(\w+, next_cascade_index,[^;]*\);/, '= 1.0;')
+    .replace(/= \w*fetch_directional_shadow\(\w+, fragment_world_position_vec4_,[^;]*\);/, '= 1.0;');
 };
 // The first time, the browser translates every shader for the graphics card. The game asks for one at a time and stands still
-// meanwhile. So they are all given to the browser beforehand, which makes several at once and keeps them; tools/web-shaders.mjs
-// has written them down. `soon` is done when the first stages can be drawn, the others follow while one plays.
+// meanwhile. So they are all made beforehand, several at once, and handed to the game when it asks for the same;
+// tools/web-shaders.mjs has written them down. (Browsers have a store for this, but it does not see that they are the same.)
+// `soon` is done when the first stages can be drawn, the others follow while one plays.
+const kept = new Map(); // By what a program is made of: the program, or null when the game was quicker.
+const gl2 = WebGL2RenderingContext.prototype;
+const { shaderSource, attachShader, bindAttribLocation, linkProgram, deleteProgram } = gl2;
+const key = (vertex, fragment, names) => JSON.stringify([vertex, fragment, names]);
+{
+  const text = new WeakMap();
+  const made = new WeakMap(); // What the game has put into a program.
+  const real = new WeakMap(); // The game's program -> the one that takes its place.
+  gl2.shaderSource = function (shader, words) {
+    words = lean(words);
+    text.set(shader, words);
+    shaderSource.call(this, shader, words);
+  };
+  const parts = (program) => made.get(program) ?? made.set(program, { names: [] }).get(program);
+  gl2.attachShader = function (program, shader) {
+    parts(program)[this.getShaderParameter(shader, this.SHADER_TYPE)] = text.get(shader);
+    attachShader.call(this, program, shader);
+  };
+  gl2.bindAttribLocation = function (program, place, name) {
+    parts(program).names.push([place, name]);
+    bindAttribLocation.call(this, program, place, name);
+  };
+  gl2.linkProgram = function (program) {
+    const of = parts(program);
+    const what = key(of[this.VERTEX_SHADER], of[this.FRAGMENT_SHADER], of.names);
+    const early = kept.get(what);
+    kept.set(what, null);
+    if (early) real.set(program, early);
+    else linkProgram.call(this, program);
+  };
+  gl2.deleteProgram = function (program) {
+    if (real.has(program)) deleteProgram.call(this, real.get(program));
+    deleteProgram.call(this, program);
+  };
+  for (const name of ['useProgram', 'validateProgram', 'getProgramParameter', 'getProgramInfoLog', 'getUniform', 'getUniformLocation', 'getUniformIndices', 'getUniformBlockIndex', 'uniformBlockBinding', 'getActiveUniform', 'getActiveUniforms', 'getActiveUniformBlockName', 'getActiveUniformBlockParameter', 'getActiveAttrib', 'getAttribLocation', 'getFragDataLocation']) {
+    const was = gl2[name];
+    gl2[name] = function (program, ...more) {
+      return was.call(this, real.get(program) ?? program, ...more);
+    };
+  }
+}
 async function warm(show) {
   const answer = await fetch('shaders.json.gz').catch(() => null);
   if (!answer?.ok) return;
   let body = answer.body;
   if (answer.headers.get('content-encoding') !== 'gzip') body = body.pipeThrough(new DecompressionStream('gzip'));
   const { sources, programs, soon } = await new Response(body).json();
-  const gl = document.createElement('canvas').getContext('webgl2');
+  // The game gets this same context when it asks, so it has to be made the way wgpu makes it.
+  const gl = $('game').getContext('webgl2', { antialias: false });
   const x = gl?.getExtension('KHR_parallel_shader_compile');
   if (!x) return;
   const shaders = new Map();
@@ -86,30 +129,38 @@ async function warm(show) {
   // Not more at once than leaves the machine some air.
   const many = Math.max(2, Math.min(6, (navigator.hardwareConcurrency ?? 4) >> 1));
   let next = 0;
-  let done = 0;
   let left = soon;
   await new Promise((go) => {
     const doing = new Set();
     const step = () => {
+      if (gl.isContextLost()) return go();
       for (const one of doing) {
-        if (!gl.isContextLost() && !gl.getProgramParameter(one.program, x.COMPLETION_STATUS_KHR)) continue;
+        // Null: it was deleted, the game is done with it.
+        if (gl.getProgramParameter(one.program, x.COMPLETION_STATUS_KHR) === false) continue;
         doing.delete(one);
-        done++;
         if (one.n < soon) left--;
       }
       while (doing.size < many && next < programs.length) {
-        const [vertex, fragment, names] = programs[next];
+        const n = next++;
+        const [vertex, fragment, names] = programs[n];
+        const what = key(sources[vertex], sources[fragment], names);
+        if (kept.has(what)) {
+          if (n < soon) left--;
+          continue;
+        }
         const program = gl.createProgram();
-        gl.attachShader(program, shader(gl.VERTEX_SHADER, vertex));
-        gl.attachShader(program, shader(gl.FRAGMENT_SHADER, fragment));
-        for (const [place, name] of names) gl.bindAttribLocation(program, place, name);
-        gl.linkProgram(program);
-        doing.add({ program, n: next++ });
+        program.early = true;
+        attachShader.call(gl, program, shader(gl.VERTEX_SHADER, vertex));
+        attachShader.call(gl, program, shader(gl.FRAGMENT_SHADER, fragment));
+        for (const [place, name] of names) bindAttribLocation.call(gl, program, place, name);
+        linkProgram.call(gl, program);
+        kept.set(what, program);
+        doing.add({ program, n });
       }
       show(soon - left, soon);
       if (left <= 0) go();
-      if (done < programs.length) setTimeout(step, 30);
-      else gl.getExtension('WEBGL_lose_context')?.loseContext();
+      if (doing.size || next < programs.length) setTimeout(step, 30);
+      else shaders.forEach((s) => gl.deleteShader(s));
     };
     step();
   });

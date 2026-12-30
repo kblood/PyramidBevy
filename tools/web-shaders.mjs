@@ -27,7 +27,7 @@ const flags = ['--mute-audio', '--ignore-gpu-blocklist', '--disable-gpu-shader-d
 const browser = await puppeteer.launch({ executablePath: chrome, headless: true, timeout: 240e3, protocolTimeout: 900e3, args: flags, defaultViewport: { width: 1280, height: 720 } });
 const since = (t) => ((Date.now() - t) / 1000).toFixed(1);
 let bad = 0;
-/// Every program the game itself asks for: `got(milliseconds, vertex, fragment, names)`.
+/// Every program the game itself makes, not those that web/boot.js has made for it: `got(milliseconds, vertex, fragment, names)`.
 async function open(got) {
   const page = await browser.newPage();
   await page.exposeFunction('gotProgram', got);
@@ -39,8 +39,7 @@ async function open(got) {
     const names = new WeakMap(), begun = new Map();
     p.bindAttribLocation = function (program, place, name) { names.set(program, [...(names.get(program) ?? []), [place, name]]); bindAttribLocation.call(this, program, place, name); };
     p.linkProgram = function (program) {
-      // Only those of the game's own canvas; web/boot.js makes others beforehand.
-      if (this.canvas.id === 'game') begun.set(program, this.getAttachedShaders(program).sort((a, b) => this.getShaderParameter(b, this.SHADER_TYPE) - this.getShaderParameter(a, this.SHADER_TYPE)).map((s) => this.getShaderSource(s)));
+      if (this.canvas.id === 'game' && !program.early) begun.set(program, this.getAttachedShaders(program).sort((a, b) => this.getShaderParameter(b, this.SHADER_TYPE) - this.getShaderParameter(a, this.SHADER_TYPE)).map((s) => this.getShaderSource(s)));
       linkProgram.call(this, program);
     };
     p.getProgramParameter = function (program, what) {
@@ -55,7 +54,7 @@ const lit = (page, ms) => page.waitForFunction(() => document.documentElement.da
 try {
   if (mode === 'time') {
     const took = [];
-    const page = await open((ms) => { took.push(ms); });
+    const page = await open((ms, _, fragment) => { took.push(ms); if (ms > 500) console.log(`  not made beforehand: ${ms} ms, ${fragment.length} letters`); });
     const start = Date.now();
     await page.goto(home);
     await page.waitForSelector('#go:not([hidden])', { timeout: 600e3 });
@@ -65,7 +64,7 @@ try {
     const first = since(pressed);
     took.sort((a, b) => b - a);
     console.log(`Play is there after ${play} s, the first picture ${first} s later`);
-    console.log(`${took.length} programs in the game, ${(took.reduce((n, ms) => n + ms, 0) / 1000).toFixed(1)} s in all; the slowest: ${took.slice(0, 8).join(' ')} ms`);
+    console.log(`${took.length} programs made by the game itself, ${(took.reduce((n, ms) => n + ms, 0) / 1000).toFixed(1)} s in all; the slowest: ${took.slice(0, 8).join(' ')} ms`);
     if (Number(first) > Number(process.env.MOST ?? 1e9)) { bad++; console.log('too long'); }
   } else {
     const sources = [], programs = [], known = new Set();

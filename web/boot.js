@@ -170,8 +170,11 @@ async function warm(show) {
 
 // The picture is drawn smaller than the window and stretched when the window has more points than the machine can fill.
 // The game sees only a smaller window: the stage shrinks, and is scaled up again.
+let refused = ''; // Why the browser gives no WebGL 2, in its own words.
 const pen = (() => {
-  const g = document.createElement('canvas').getContext('webgl2');
+  const c = document.createElement('canvas');
+  c.addEventListener('webglcontextcreationerror', (e) => (refused = e.statusMessage));
+  const g = c.getContext('webgl2');
   if (!g) return null;
   const more = g.getExtension('WEBGL_debug_renderer_info');
   const name = String(g.getParameter(more ? more.UNMASKED_RENDERER_WEBGL : g.RENDERER));
@@ -267,7 +270,11 @@ async function program() {
 }
 
 try {
-  if (!pen) throw new Error('this browser has no WebGL 2');
+  if (pen === null) {
+    await new Promise((go) => setTimeout(go, 100)); // The browser's reason may come a moment later.
+    // Often after a graphics program has stood still or crashed: the browser then shuts WebGL off until it is started again.
+    throw new Error(`the browser gives no WebGL 2 just now. Close the whole browser and open it again. If that does not help, turn on graphics acceleration in its settings.${refused && ` (The browser says: ${refused})`}`);
+  }
   const [{ default: init }, bytes] = await Promise.all([import(`./game.js${BUILD}`), program()]);
   if (!new URLSearchParams(location.search).has('cold')) {
     $('words').textContent = 'Painting the walls... Only the first time.';

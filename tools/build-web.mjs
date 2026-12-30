@@ -35,7 +35,7 @@ if (has('wasm-opt')) {
 } else console.warn('build-web: without wasm-opt the program is larger');
 writeFileSync(`${raw}.gz`, gzipSync(readFileSync(raw), { level: 9 }));
 rmSync(raw);
-for (const f of ['index.html', 'boot.js']) cpSync(join(ROOT, 'web', f), join(out, f));
+for (const f of ['index.html', 'boot.js', 'project.md']) cpSync(join(ROOT, 'web', f), join(out, f));
 rmSync(join(out, 'assets'), { recursive: true, force: true });
 cpSync(join(ROOT, 'assets'), join(out, 'assets'), { recursive: true });
 cpSync(join(ROOT, 'CREDITS.md'), join(out, 'CREDITS.md'));

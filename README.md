@@ -1,6 +1,8 @@
 # The Hollow Pyramid
 
 A labyrinth by torchlight, for Windows, Linux and the browser. Written in Rust with [Bevy](https://bevy.org) 0.20.
+**[Play it in the browser](https://www.dionysus.dk/bevy/hollowpyramid/)** or [get it for Windows and Linux](https://github.com/kblood/PyramidBevy/releases/latest).
+
 It is the 3D sister of the C64 game of the same name in `bevy-retro`.
 
 | | |

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Opens the built game in a headless, silent Chrome, plays a little with real keys and mouse, and takes pictures:
-//   node tools/see-web.mjs <dir of build-web> <dir for pictures> [module folder with puppeteer-core]
+//   node tools/see-web.mjs <dir of build-web, or an address> <dir for pictures> [module folder with puppeteer-core]
 // Without a graphics card (CI): SOFT=1 draws on the processor, SIZE=640x360 makes it lighter, SLOW=4 waits four times as long.
 import { createReadStream, existsSync, mkdirSync, statSync } from 'node:fs';
 import { createServer } from 'node:http';
@@ -32,7 +32,7 @@ try {
   const see = async (name) => { await page.screenshot({ path: join(out, `${name}.png`) }); console.log(((Date.now() - start) / 1000).toFixed(1), name); };
   const wait = (s) => new Promise((go) => setTimeout(go, s * 1000 * slow));
   const fps = () => page.evaluate(() => new Promise((go) => { let n = 0; const t = performance.now(); const f = () => { n++; const d = performance.now() - t; d < 3000 ? requestAnimationFrame(f) : go((n * 1000 / d).toFixed(1)); }; requestAnimationFrame(f); }));
-  await page.goto(`http://127.0.0.1:${server.address().port}/`);
+  await page.goto(/^https?:/.test(dir) ? dir : `http://127.0.0.1:${server.address().port}/`);
   await page.waitForSelector('#go:not([hidden])', { timeout: 240e3 });
   console.log(await page.evaluate(() => { const g = document.createElement('canvas').getContext('webgl2'); return g.getParameter(g.getExtension('WEBGL_debug_renderer_info').UNMASKED_RENDERER_WEBGL); }));
   await see('1-page');

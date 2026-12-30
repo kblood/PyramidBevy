@@ -73,6 +73,10 @@ jobs:
           curl -sSfL https://github.com/WebAssembly/binaryen/releases/download/version_123/binaryen-version_123-x86_64-linux.tar.gz | tar xz
           echo "$PWD/binaryen-version_123/bin" >> $GITHUB_PATH
       - run: node tools/build-web.mjs --out out/web
+      - name: Write the shaders down
+        run: |
+          mkdir modules && (cd modules && npm init -y >/dev/null && npm i --silent puppeteer-core@24)
+          FLAGS="--use-angle=swiftshader --enable-unsafe-swiftshader --no-sandbox" node tools/web-shaders.mjs record out/web modules
       - run: cd out/web && zip -qr ../../HollowPyramid-web.zip .
       - uses: actions/upload-artifact@v4
         with: { name: HollowPyramid-web, path: HollowPyramid-web.zip }
@@ -90,6 +94,18 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: browser-seen, path: seen }
+  # On Windows a browser translates the shaders for Direct3D. That once took minutes; nobody waits that long.
+  browser-windows:
+    needs: web
+    runs-on: windows-latest
+    timeout-minutes: 20
+    defaults: { run: { shell: bash } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: HollowPyramid-web }
+      - run: unzip -q HollowPyramid-web.zip -d site && mkdir modules && cd modules && npm init -y >/dev/null && npm i --silent puppeteer-core@24
+      - run: MOST=45 FLAGS=--use-angle=d3d11-warp node tools/web-shaders.mjs time site modules
   release:
     if: startsWith(github.ref, 'refs/tags/v')
     needs: [start, windows, web]

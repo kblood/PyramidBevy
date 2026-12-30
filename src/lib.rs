@@ -55,6 +55,22 @@ pub enum Stage {
     Gallery,
 }
 
+impl Stage {
+    /// Where a test begins; the title for every other word.
+    pub fn named(name: &str) -> Self {
+        match name {
+            "arrival" => Self::Arrival,
+            "maze" => Self::Maze,
+            "wake" => Self::Wake,
+            "escape" => Self::Escape,
+            "dawn" => Self::Dawn,
+            "rush" => Self::Rush,
+            "gallery" => Self::Gallery,
+            _ => Self::Title,
+        }
+    }
+}
+
 /// Belongs to the stage that is on, and goes with it.
 #[derive(Component, Clone, Copy)]
 pub struct Here;

@@ -50,7 +50,7 @@ fn main() -> AppExit {
         app.add_plugins(engine.set(WindowPlugin { primary_window: Some(window), ..default() }));
         app.insert_resource(Screen { image: None, size });
     }
-    app.insert_resource(Start(Stage::Title));
+    app.insert_resource(Start(first()));
     add_game(&mut app);
     if smoke {
         bot::add(&mut app, &args);
@@ -58,6 +58,16 @@ fn main() -> AppExit {
     app.run()
 }
 
+/// The page's address can name another beginning, as in `?from=dawn`: tools/web-shaders.mjs looks at every stage.
+#[cfg(target_family = "wasm")]
+fn first() -> Stage {
+    let asked = web_sys::window().and_then(|w| w.location().search().ok()).unwrap_or_default();
+    asked.trim_start_matches('?').split('&').find_map(|p| p.strip_prefix("from=")).map_or(Stage::Title, Stage::named)
+}
+#[cfg(not(target_family = "wasm"))]
+fn first() -> Stage {
+    Stage::Title
+}
 #[cfg(target_family = "wasm")]
 fn assets() -> String {
     "assets".into()

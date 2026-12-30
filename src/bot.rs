@@ -57,18 +57,8 @@ pub fn add(app: &mut App, args: &[String]) {
     let play = value("--play").unwrap_or_else(|| "shots".into());
     let out = PathBuf::from(value("--out").unwrap_or_else(|| "shots".into()));
     let _ = std::fs::create_dir_all(&out);
-    let stage = |s: &str| match s {
-        "arrival" => Stage::Arrival,
-        "maze" => Stage::Maze,
-        "wake" => Stage::Wake,
-        "escape" => Stage::Escape,
-        "dawn" => Stage::Dawn,
-        "rush" => Stage::Rush,
-        "gallery" => Stage::Gallery,
-        _ => Stage::Title,
-    };
     app.insert_resource(TimeUpdateStrategy::ManualDuration(Duration::from_secs(1) / RATE));
-    app.insert_resource(Start(value("--from").map_or(Stage::Title, |s| stage(&s))));
+    app.insert_resource(Start(value("--from").map_or(Stage::Title, |s| Stage::named(&s))));
     let number = |name: &str, or: u32| value(name).and_then(|v| v.parse().ok()).unwrap_or(or);
     let bot = Bot {
         play,
@@ -79,7 +69,7 @@ pub fn add(app: &mut App, args: &[String]) {
         shots: 0,
         ends: None,
         limit: number("--limit", 1500) * RATE,
-        stops: value("--until").map(|s| stage(&s)),
+        stops: value("--until").map(|s| Stage::named(&s)),
         every: number("--every", 0) * RATE / 10,
         was: Vec2::ZERO,
         hangs: 0,

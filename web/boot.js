@@ -47,6 +47,74 @@ document.addEventListener('pointerlockchange', () => {
 });
 $('game').addEventListener('contextmenu', (e) => e.preventDefault());
 
+// Bevy's shaders carry two kinds of shadow that this game has none of, and Windows spends most of its time on them.
+const lean = (text) => {
+  for (const name of ['sample_shadow_cubemap_pcss', 'sample_shadow_map_pcss', 'fetch_spot_shadow']) {
+    const at = text.search(new RegExp(`^float \\w*${name}\\(`, 'm'));
+    const from = at < 0 ? -1 : text.indexOf('{\n', at);
+    const to = from < 0 ? -1 : text.indexOf('\n}\n', from);
+    if (to > 0) text = `${text.slice(0, from)}{\nreturn 1.0;${text.slice(to)}`;
+  }
+  return text;
+};
+const { shaderSource } = WebGL2RenderingContext.prototype;
+WebGL2RenderingContext.prototype.shaderSource = function (shader, text) {
+  shaderSource.call(this, shader, lean(text));
+};
+// The first time, the browser translates every shader for the graphics card. The game asks for one at a time and stands still
+// meanwhile. So they are all given to the browser beforehand, which makes several at once and keeps them; tools/web-shaders.mjs
+// has written them down. `soon` is done when the first stages can be drawn, the others follow while one plays.
+async function warm(show) {
+  const answer = await fetch('shaders.json.gz').catch(() => null);
+  if (!answer?.ok) return;
+  let body = answer.body;
+  if (answer.headers.get('content-encoding') !== 'gzip') body = body.pipeThrough(new DecompressionStream('gzip'));
+  const { sources, programs, soon } = await new Response(body).json();
+  const gl = document.createElement('canvas').getContext('webgl2');
+  const x = gl?.getExtension('KHR_parallel_shader_compile');
+  if (!x) return;
+  const shaders = new Map();
+  const shader = (kind, n) => {
+    if (!shaders.has(n)) {
+      const s = gl.createShader(kind);
+      shaderSource.call(gl, s, sources[n]);
+      gl.compileShader(s);
+      shaders.set(n, s);
+    }
+    return shaders.get(n);
+  };
+  // Not more at once than leaves the machine some air.
+  const many = Math.max(2, Math.min(6, (navigator.hardwareConcurrency ?? 4) >> 1));
+  let next = 0;
+  let done = 0;
+  let left = soon;
+  await new Promise((go) => {
+    const doing = new Set();
+    const step = () => {
+      for (const one of doing) {
+        if (!gl.isContextLost() && !gl.getProgramParameter(one.program, x.COMPLETION_STATUS_KHR)) continue;
+        doing.delete(one);
+        done++;
+        if (one.n < soon) left--;
+      }
+      while (doing.size < many && next < programs.length) {
+        const [vertex, fragment, names] = programs[next];
+        const program = gl.createProgram();
+        gl.attachShader(program, shader(gl.VERTEX_SHADER, vertex));
+        gl.attachShader(program, shader(gl.FRAGMENT_SHADER, fragment));
+        for (const [place, name] of names) gl.bindAttribLocation(program, place, name);
+        gl.linkProgram(program);
+        doing.add({ program, n: next++ });
+      }
+      show(soon - left, soon);
+      if (left <= 0) go();
+      if (done < programs.length) setTimeout(step, 30);
+      else gl.getExtension('WEBGL_lose_context')?.loseContext();
+    };
+    step();
+  });
+}
+
 // The picture is drawn smaller than the window and stretched when the window has more points than the machine can fill.
 // The game sees only a smaller window: the stage shrinks, and is scaled up again.
 const pen = (() => {
@@ -121,7 +189,7 @@ const ready = new Promise((go) => {
     if (far === undefined) return;
     if (far === 'on') return go();
     $('bar').firstElementChild.style.width = `${far}%`;
-    $('words').textContent = far === '100' ? 'Painting the walls... The first time this can take a minute.' : 'Carrying in the stones...';
+    $('words').textContent = far === '100' ? 'Lighting the torch...' : 'Carrying in the stones...';
   };
   new MutationObserver(look).observe(document.documentElement, { attributes: true, attributeFilter: ['data-game'] });
 });
@@ -148,6 +216,10 @@ async function program() {
 try {
   if (!pen) throw new Error('this browser has no WebGL 2');
   const [{ default: init }, bytes] = await Promise.all([import('./game.js'), program()]);
+  if (!new URLSearchParams(location.search).has('cold')) {
+    $('words').textContent = 'Painting the walls... Only the first time.';
+    await warm((n, all) => ($('bar').firstElementChild.style.width = `${(n / all) * 100}%`));
+  }
   $('words').textContent = 'The torch burns.';
   $('bar').hidden = true;
   $('go').hidden = false;

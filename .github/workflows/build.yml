@@ -104,7 +104,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with: { name: HollowPyramid-web }
-      - run: unzip -q HollowPyramid-web.zip -d site && mkdir modules && cd modules && npm init -y >/dev/null && npm i --silent puppeteer-core@24
+      - run: python -m zipfile -e HollowPyramid-web.zip site && mkdir modules && cd modules && npm init -y >/dev/null && npm i --silent puppeteer-core@24
       - run: MOST=45 FLAGS=--use-angle=d3d11-warp node tools/web-shaders.mjs time site modules
   release:
     if: startsWith(github.ref, 'refs/tags/v')
